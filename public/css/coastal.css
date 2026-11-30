@@ -1316,7 +1316,7 @@ html.bf-on .bf-off{display:none !important;}
 .ss-insta .taggbox-widget-container.ig-strip{position:relative;height:auto!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;border-radius:0;}
 .ig-strip .taggbox{height:auto!important;overflow:visible!important;}
 .ig-strip .tb_app_container,.ig-strip .tb_app_wrapper,.ig-strip .tb_theme_container{height:auto!important;}
-.ig-strip .tb_wall_header__,.ig-strip .tb_onsite_upload_btn_wrap,.ig-strip .tb_load_more_btn,.ig-strip [class*="load_more"],.ig-strip [class*="loadmore"]{display:none!important;}
+.ig-strip .tb_wall_header__,.ig-strip .tb_onsite_upload_btn_wrap,.ig-strip .tb_load_more_btn,.ig-strip [class*="load_more"],.ig-strip [class*="loadmore"],.ig-strip .tb_see_more_btn_wrap{display:none!important;}
 .ig-strip .tb_g_post_container{display:flex!important;flex-wrap:nowrap!important;gap:14px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;padding:4px 2px 14px!important;height:auto!important;scrollbar-width:thin;}
 .ig-strip .tb_g_post_container>div{display:contents!important;}
 .ig-strip .tb_g_post_wrapper{flex:0 0 250px!important;width:250px!important;height:360px!important;margin:0!important;scroll-snap-align:start;position:relative!important;top:auto!important;left:auto!important;transform:none!important;}
