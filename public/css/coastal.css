@@ -1328,3 +1328,7 @@ html.bf-on .bf-off{display:none !important;}
 .ig-arrow[hidden]{display:none;}
 .ig-prev{left:-10px;}.ig-next{right:-10px;}
 @media(max-width:600px){.ig-strip .tb_g_post_wrapper{flex-basis:200px!important;width:200px!important;height:300px!important;}.ig-arrow{display:none;}}
+/* IG strip runs edge to edge of the page */
+.ss-insta .taggbox-widget-container.ig-strip{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 24px;box-sizing:border-box;}
+.ss-insta .ig-strip .ig-prev{left:14px;}.ss-insta .ig-strip .ig-next{right:14px;}
+@media(max-width:600px){.ss-insta .taggbox-widget-container.ig-strip{padding:0 12px;}}
