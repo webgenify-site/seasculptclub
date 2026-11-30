@@ -1332,3 +1332,19 @@ html.bf-on .bf-off{display:none !important;}
 .ss-insta .taggbox-widget-container.ig-strip{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 24px;box-sizing:border-box;}
 .ss-insta .ig-strip .ig-prev{left:14px;}.ss-insta .ig-strip .ig-next{right:14px;}
 @media(max-width:600px){.ss-insta .taggbox-widget-container.ig-strip{padding:0 12px;}}
+/* Work With Us page */
+.ww .co-hero .wrap{text-align:center;max-width:820px;}
+.ww .page-hero-eyebrow{justify-content:center;}
+.ww-lede{font-size:1.1rem;line-height:1.7;margin:18px auto 28px;max-width:640px;}
+.ww-roles{padding:72px 0;background:#FFFDF6;}
+.ww-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;max-width:1040px;margin:0 auto;}
+.ww-role{background:#fff;border-radius:var(--c-radius,14px);padding:36px 34px;box-shadow:var(--sun-soft,0 10px 30px rgba(18,49,79,.08));}
+.ww-role h2{margin:10px 0 12px;font-size:2rem;}
+.ww-role p{line-height:1.7;margin:0 0 14px;}
+.ww-role ul{margin:0;padding-left:20px;line-height:1.8;}
+.ww-apply{padding:72px 0 96px;background:var(--c-blue,#CFE3F5);}
+.ww-apply-wrap{max-width:760px;margin:0 auto;}
+.ww-apply-head{text-align:center;margin-bottom:28px;}
+.ww-apply-head h2{margin:10px 0;}
+.ww .hubspot-form-card{background:#fff;border-radius:var(--c-radius,14px);padding:28px;box-shadow:var(--sun-soft,0 10px 30px rgba(18,49,79,.08));}
+@media(max-width:760px){.ww-role-grid{grid-template-columns:1fr;}.ww-roles{padding:48px 0;}.ww .hubspot-form-card{padding:16px;}}
