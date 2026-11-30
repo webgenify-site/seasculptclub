@@ -291,7 +291,7 @@ var require_catalog = __commonJS({
         dateLabel: "Saturday, January 2, 2027",
         time: "10:00 AM–12:00 PM",
         location: "Wave Resort, Long Branch, NJ",
-        amount: 3900,
+        amount: 4500,
         maxQty: 10
       },
       "porta-dec16": {
@@ -302,7 +302,7 @@ var require_catalog = __commonJS({
         dateLabel: "Wednesday, December 16, 2026",
         time: "6:00 PM",
         location: "Porta, 911 Kingsley St, Asbury Park, NJ",
-        amount: 3900,
+        amount: 4500,
         maxQty: 10
       },
       "seaview-nov18": {

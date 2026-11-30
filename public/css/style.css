@@ -1714,3 +1714,10 @@ button.cl-link{cursor:pointer;}
   .w-e-gift{width:44px;}
   .w-s-ball{width:44px;}
 }
+/* phones: make the hero words and links stand out over the video */
+@media(max-width:767px){
+  .video-banner .video-caption{justify-content:flex-end;padding:24px 20px calc(96px + 12vh);background:linear-gradient(0deg,rgba(18,49,79,.72) 0%,rgba(18,49,79,.5) 35%,rgba(18,49,79,.12) 65%,rgba(18,49,79,.04) 100%);}
+  .video-banner .video-caption .script{font-size:2.6rem;line-height:1.1;text-shadow:0 2px 14px rgba(10,25,45,.55);}
+  .video-banner .video-caption .video-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:0;margin-top:18px;}
+  .video-banner .video-caption .video-links a{font-size:.74rem;letter-spacing:.18em;font-weight:500;color:#12314F;background:rgba(255,253,246,.94);border:0;border-radius:999px;padding:12px 18px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;box-shadow:0 4px 14px rgba(10,25,45,.25);}
+}
