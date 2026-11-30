@@ -265,6 +265,13 @@
     g.querySelector(".mg-prev").addEventListener("click", function () { go(idx() - 1); });
     g.querySelector(".mg-next").addEventListener("click", function () { go(idx() + 1); });
     t.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); go(idx() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(idx() - 1); } });
+    // Desktop: hovering the photo flips to the next one, moving away flips back
+    if (n > 1 && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      var second = t.querySelectorAll("img")[1]; if (second) second.loading = "eager";
+      var jump = function (i) { t.style.scrollBehavior = "auto"; t.scrollLeft = i * t.clientWidth; t.style.scrollBehavior = ""; };
+      t.addEventListener("mouseenter", function () { if (idx() === 0) jump(1); });
+      g.addEventListener("mouseleave", function () { jump(0); });
+    }
   });
 </script>
 </main>
