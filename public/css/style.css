@@ -484,11 +484,11 @@ footer .flist a:hover{color:var(--butter);}
   border:none;
   outline:none;
 }
-.hero-video-mobile{display:none;}
+.video-banner .hero-video-mobile{display:none;}
 @media(max-width:767px){
   .video-banner{aspect-ratio:auto;height:100vh;height:100svh;}
-  .hero-video-desktop{display:none;}
-  .hero-video-mobile{
+  .video-banner .hero-video-desktop{display:none;}
+  .video-banner .hero-video-mobile{
     display:block;
     width:100%;
     height:100vh;
