@@ -1350,3 +1350,26 @@ html.bf-on .bf-off{display:none !important;}
 .ww-apply-head h2{margin:10px 0;}
 .ww .hubspot-form-card{background:#fff;border-radius:var(--c-radius,14px);padding:28px;box-shadow:var(--sun-soft,0 10px 30px rgba(18,49,79,.08));}
 @media(max-width:760px){.ww-role-grid{grid-template-columns:1fr;}.ww-roles{padding:48px 0;}.ww .hubspot-form-card{padding:16px;}}
+
+/* Instructor job listing */
+.ww-role-link{display:inline-block;margin-top:18px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--c-navy,#12314F);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px;}
+.ww-listing{padding:88px 0 96px;background:#fff;}
+.ww-listing-wrap{max-width:1040px;margin:0 auto;}
+.ww-listing-head{text-align:center;max-width:760px;margin:0 auto 48px;}
+.ww-listing-head h2{font-size:clamp(2.2rem,4.4vw,3.4rem);margin:12px 0 18px;line-height:1.1;}
+.ww-listing-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px;}
+.ww-listing-tags span{background:#FFF6CF;color:var(--c-navy,#12314F);border-radius:999px;padding:7px 14px;font-size:.8rem;letter-spacing:.04em;}
+.ww-listing-hook{font-size:1.12rem;line-height:1.8;margin:0;}
+.ww-listing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;}
+.ww-listing-block{background:#FFFDF6;border:1px solid rgba(18,49,79,.08);border-radius:var(--c-radius,14px);padding:32px 30px;position:relative;}
+.ww-num{display:block;font-family:var(--serif,Georgia,serif);font-size:2rem;color:#E9C64A;line-height:1;margin-bottom:10px;}
+.ww-listing-block h3{font-size:1.5rem;margin:0 0 14px;}
+.ww-listing-block ul{margin:0;padding-left:20px;line-height:1.85;}
+.ww-note{margin:14px 0 0;font-size:.9rem;line-height:1.6;opacity:.75;font-style:italic;}
+.ww-listing-you{margin:48px auto 0;text-align:center;background:var(--c-blue,#CFE3F5);border-radius:var(--c-radius,14px);padding:40px 32px;}
+.ww-listing-you h3{font-size:1.8rem;margin:0 0 22px;}
+.ww-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+.ww-chips li{background:#fff;border-radius:999px;padding:9px 16px;font-size:.92rem;color:var(--c-navy,#12314F);}
+.ww-listing-cta{text-align:center;margin-top:44px;}
+.ww-listing-cta p{font-size:1.2rem;margin:0 0 20px;}
+@media(max-width:760px){.ww-listing{padding:64px 0 72px;}.ww-listing-grid{grid-template-columns:1fr;}.ww-listing-block{padding:26px 22px;}.ww-listing-you{padding:30px 18px;}.ww-chips li{font-size:.85rem;padding:8px 13px;}}
