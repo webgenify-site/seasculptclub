@@ -18,7 +18,7 @@
     "porta-dec16":    { kind: "class", date: "2026-12-16", name: "Holiday Spritz & Sculpt at Porta", detail: "Wed, Dec 16 · 6:00–8:00 PM · Porta, Asbury Park, NJ · DJ & discounted spritz · Wear light blue", amount: 4500 },
     "seaview-nov18":  { kind: "class", date: "2026-11-18", name: "Seaview Sculpt", detail: "Wed, Nov 18 · 10:00 AM · McLoone's Pier House, Long Branch, NJ", amount: 3500 },
     // Not bookable online until a Stripe Price ID is added for it in the server catalog.
-    "single":         { kind: "pack", name: "Single Class", detail: "One class", amount: 3500 },
+    "single":         { kind: "pack", name: "Single Class", detail: "45-minute Pilates Sculpt class", amount: 3500 },
     "pack-3":         { kind: "pack", name: "3-Class Pack", get detail() { return BF_SALE() ? "Cyber Monday · $30/class · No expiration" : "$33/class · No expiration"; }, get amount() { return BF_SALE() ? 9000 : 9900; } },
     "intro-bogo":     { kind: "pack", name: "BOGO 50% Off", detail: "New members · 2 classes · extra class expires in 21 days · special events: pay the difference", amount: 5000, maxQty: 1 },
     "merch-clip-butter": { kind: "merch", name: "Sea Sculpt Claw Clip · Butter Yellow", detail: "Pick up at class or ship ($4.99)", amount: 1800 },
