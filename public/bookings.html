@@ -583,6 +583,7 @@
     return '<button type="button" class="star-btn' + (manual ? " on" : "") + '" data-star="' + esc(k) + '" data-name="' + esc(name) + '" title="' + (manual ? "Starred by you (tap to remove)" : "Tap to star as a repeat customer") + '" aria-pressed="' + (manual ? "true" : "false") + '">' + (manual ? "&#9733;" : "&#9734;") + '</button>';
   }
   function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  var CLASS_NAMES = { "wave-dec12": "Pinkmas: Ocean View Pilates" }; // current names for renamed classes
   function renderRosters() {
     var hist = buildHistory();
     var recs = data.bookings || [], today = todayET(), showPast = $("showPastRoster").checked, classes = {}, ckAll = data.checkins || {};
@@ -594,9 +595,10 @@
       var wsum = wts.reduce(function (a, b) { return a + b; }, 0);
       (r.items || []).forEach(function (it, itIdx) {
         if (it.kind !== "class") return;
-        var k = (it.className || "Class") + "||" + (it.date || "");
-        var ckKey = String(it.catalogId || k).replace(/[\/]/g, "-");
-        var c = classes[k] = classes[k] || { name: it.className, date: it.date, dateLabel: it.dateLabel, time: it.time, location: it.location, people: [], cancelled: [], ck: ckKey, earned: 0, refunded: 0, paidSpots: 0, codeSpots: 0 };
+        var k = (it.catalogId || it.className || "Class") + "||" + (it.date || "");
+        var ckKey = String(it.catalogId || ((it.className || "Class") + "||" + (it.date || ""))).replace(/[\/]/g, "-");
+        if (classes[k] && it.catalogId && CLASS_NAMES[it.catalogId]) classes[k].name = CLASS_NAMES[it.catalogId];
+        var c = classes[k] = classes[k] || { name: (it.catalogId && CLASS_NAMES[it.catalogId]) || it.className, date: it.date, dateLabel: it.dateLabel, time: it.time, location: it.location, people: [], cancelled: [], ck: ckKey, earned: 0, refunded: 0, paidSpots: 0, codeSpots: 0 };
         var share = wsum ? Math.round(paidOrder * wts[itIdx] / wsum) : (itIdx === 0 ? paidOrder : 0);
         var refundAmt = it.cancelled && it.cancelled.refund && it.cancelled.refund.status !== "failed" ? it.cancelled.refund.amount || 0 : 0;
         c.earned += share; c.refunded += refundAmt;

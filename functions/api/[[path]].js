@@ -275,7 +275,7 @@ var require_catalog = __commonJS({
       "wave-dec12": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
-        className: "Wave Sculpt: Ocean View Pilates",
+        className: "Pinkmas: Ocean View Pilates",
         date: "2026-12-12",
         dateLabel: "Saturday, December 12, 2026",
         time: "10:00 AM",
