@@ -130,10 +130,11 @@
 
 <section class="login" id="loginBox">
   <h1>Bookings</h1>
-  <p style="color:var(--soft);margin:0">Enter the admin password to view attendees.</p>
+  <p style="color:var(--soft);margin:0">Enter your 4-digit PIN to view attendees.</p>
   <form id="loginForm">
-    <label for="pw">Password</label>
-    <input id="pw" type="password" autocomplete="current-password" required>
+    <label for="pw" id="pwLabel">PIN</label>
+    <input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required style="letter-spacing:.5em;font-size:1.4rem;text-align:center">
+    <button type="button" id="pwSwitch" style="background:none;border:0;padding:4px 0;color:var(--soft);font-size:.85rem;text-decoration:underline;cursor:pointer">Use full password instead</button>
     <button class="btn fill" type="submit" style="width:100%">View bookings</button>
     <p class="err" id="loginErr" role="alert"></p>
   </form>
@@ -213,7 +214,7 @@
     $("appErr").textContent = ""; $("list").innerHTML = '<p class="note">Loading…</p>';
     return call({ view: v }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401) { logout("Wrong password."); throw new Error("auth"); }
+        if (r.status === 401) { logout("Wrong PIN or password."); throw new Error("auth"); }
         if (!r.ok) throw new Error(d.error || "Couldn't load bookings.");
         data[v] = d.records || []; return data[v];
       });
@@ -743,6 +744,15 @@
     $("loginErr").textContent = message || ""; $("pw").value = ""; $("pw").focus();
   }
 
+  $("pwSwitch").addEventListener("click", function () {
+    var f = $("pw"), toPw = f.getAttribute("inputmode") === "numeric";
+    if (toPw) { f.removeAttribute("inputmode"); f.removeAttribute("pattern"); f.removeAttribute("maxlength"); f.setAttribute("autocomplete", "current-password"); f.style.cssText = ""; }
+    else { f.setAttribute("inputmode", "numeric"); f.setAttribute("pattern", "[0-9]*"); f.setAttribute("maxlength", "4"); f.setAttribute("autocomplete", "off"); f.style.cssText = "letter-spacing:.5em;font-size:1.4rem;text-align:center"; }
+    $("pwLabel").textContent = toPw ? "Password" : "PIN";
+    this.textContent = toPw ? "Use PIN instead" : "Use full password instead";
+    f.value = ""; f.focus();
+  });
+  $("pw").addEventListener("input", function () { if (this.getAttribute("inputmode") === "numeric" && /^\d{4}$/.test(this.value)) $("loginForm").requestSubmit(); });
   $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     try { sessionStorage.setItem(PW_KEY, $("pw").value); } catch (err) {}
@@ -764,7 +774,7 @@
   // ---------- Add / remove outside bookings ----------
   function postAdmin(action, body) {
     return fetch(API + "?action=" + action, { method: "POST", headers: { "x-admin-password": pw(), "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout("Wrong password."); throw new Error("auth"); } if (!r.ok) throw new Error(d.error || "Something went wrong."); return d; }); });
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout("Wrong PIN or password."); throw new Error("auth"); } if (!r.ok) throw new Error(d.error || "Something went wrong."); return d; }); });
   }
   var classList = null;
   $("addBookingBtn").addEventListener("click", function () {

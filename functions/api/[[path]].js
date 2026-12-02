@@ -1090,6 +1090,7 @@ var require_create_checkout = __commonJS({
         publishableKeySource: publishableKeyFor(secret).source,
         webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ? "set" : "MISSING",
         adminPassword: (process.env.ADMIN_PASSWORD || "").length >= 12 ? "set" : "MISSING (12+ characters)",
+        adminPin: /^\d{4}$/.test(String(process.env.ADMIN_PIN || "").trim()) ? "set" : "not set (optional, 4 digits)",
         confirmationEmail: process.env.RESEND_API_KEY ? "set" : "not configured (Stripe receipt only)"
       };
       report.keysSameMode = report.secretKey === report.publishableKey && (mode === "test" || mode === "live");
@@ -2311,16 +2312,42 @@ var require_admin_bookings = __commonJS({
       const ip = h["cf-connecting-ip"] || h["x-nf-client-connection-ip"] || h["x-forwarded-for"] || "unknown";
       return "auth/" + toHex(await sha256(String(ip).split(",")[0].trim())).slice(0, 24);
     }
+    // Optional 4-digit PIN (ADMIN_PIN). Because a PIN is short, wrong PINs are also counted across everyone:
+    // after PIN_MAX_FAILS wrong PINs in a day the PIN stops working for a day (the password still works).
+    var PIN_MAX_FAILS = 10;
+    var PIN_WINDOW_MS = 24 * 60 * 60 * 1e3;
     async function checkAuth(event, db) {
       const expected = process.env.ADMIN_PASSWORD || "";
-      if (expected.length < 12) return json(503, { error: "The bookings page isn't set up yet: add ADMIN_PASSWORD (12+ characters) in your hosting settings." });
+      const pin = String(process.env.ADMIN_PIN || "").trim();
+      const pinOn = /^\d{4}$/.test(pin);
+      if (expected.length < 12 && !pinOn) return json(503, { error: "The bookings page isn't set up yet: add ADMIN_PASSWORD (12+ characters) in your hosting settings." });
       const key = await clientKey(event);
       const now = Date.now();
       let rec = await db.get(key, { type: "json" }) || { count: 0, first: now };
       if (now - rec.first > WINDOW_MS) rec = { count: 0, first: now };
-      if (rec.count >= MAX_FAILS) return json(429, { error: "Too many wrong passwords. Try again in 15 minutes." });
+      if (rec.count >= MAX_FAILS) return json(429, { error: "Too many wrong tries. Try again in 15 minutes." });
       const given = event.headers && (event.headers["x-admin-password"] || event.headers["X-Admin-Password"]) || "";
-      if (!await passwordOk(given, expected)) {
+      if (/^\d{4}$/.test(given)) {
+        if (!pinOn) {
+          rec.count += 1;
+          await db.setJSON(key, rec);
+          return json(401, { error: "Wrong PIN." });
+        }
+        const gkey = "auth/pin-global";
+        let g = await db.get(gkey, { type: "json" }) || { count: 0, first: now };
+        if (now - g.first > PIN_WINDOW_MS) g = { count: 0, first: now };
+        if (g.count >= PIN_MAX_FAILS) return json(429, { error: "PIN sign-in is paused for 24 hours after too many wrong PINs. Use your full password instead." });
+        if (!await passwordOk(given, pin)) {
+          rec.count += 1;
+          g.count += 1;
+          await db.setJSON(key, rec);
+          await db.setJSON(gkey, g);
+          return json(401, { error: "Wrong PIN." });
+        }
+        if (rec.count) await db.delete(key);
+        return null;
+      }
+      if (expected.length < 12 || !await passwordOk(given, expected)) {
         rec.count += 1;
         await db.setJSON(key, rec);
         return json(401, { error: "Wrong password." });
