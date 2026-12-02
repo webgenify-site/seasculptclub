@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf80">
+<link rel="stylesheet" href="css/coastal.css?v=cf81">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/merch">
@@ -133,7 +133,7 @@
           <h3>Butter Yellow Sweatsuit Set</h3>
           <p class="merch-price">$110 &middot; Preorder</p>
           <p class="merch-desc">Cropped mock-neck sweatshirt and wide-leg sweatpants with white &ldquo;SEA SCULPT CLUB&rdquo; lettering. Preorder now and we&rsquo;ll email you first when it drops.</p>
-          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-set-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-set-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-set-yellow" value="L"><span>L</span></label><label><input type="radio" name="size-set-yellow" value="XL"><span>XL</span></label></fieldset>
+          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-set-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-set-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-set-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy merch-preorder-btn" data-preorder="set-yellow">Preorder &middot; $110</button>
           <p class="merch-pre-note">No payment today. We&rsquo;ll email you when it drops.</p>
         </div>
@@ -180,7 +180,7 @@
           <h3>Butter Yellow Sweatshirt</h3>
           <p class="merch-price">$60 &middot; Preorder</p>
           <p class="merch-desc">Just the top: our cropped mock-neck sweatshirt with white &ldquo;SEA SCULPT CLUB&rdquo; lettering. Preorder now and we&rsquo;ll email you first when it drops.</p>
-          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatshirt-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="L"><span>L</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="XL"><span>XL</span></label></fieldset>
+          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatshirt-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy merch-preorder-btn" data-preorder="sweatshirt-yellow">Preorder &middot; $60</button>
           <p class="merch-pre-note">No payment today. We&rsquo;ll email you when it drops.</p>
         </div>
@@ -197,7 +197,7 @@
           <h3>Butter Yellow Sweatpants</h3>
           <p class="merch-price">$50 &middot; Preorder</p>
           <p class="merch-desc">Just the bottoms: our wide-leg sweatpants with a drawstring waist, pockets and white &ldquo;SEA SCULPT CLUB&rdquo; lettering. Preorder now and we&rsquo;ll email you first when it drops.</p>
-          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatpants-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatpants-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatpants-yellow" value="L"><span>L</span></label><label><input type="radio" name="size-sweatpants-yellow" value="XL"><span>XL</span></label></fieldset>
+          <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatpants-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatpants-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatpants-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy merch-preorder-btn" data-preorder="sweatpants-yellow">Preorder &middot; $50</button>
           <p class="merch-pre-note">No payment today. We&rsquo;ll email you when it drops.</p>
         </div>
@@ -279,7 +279,44 @@
 </footer>
 <script src="js/script.js?v=cf13"></script>
 <script src="js/dates.js?v=cf7"></script>
-<script src="js/cart.js?v=cf48" defer></script>
+<script src="js/cart.js?v=cf49" defer></script>
 <script src="js/winter.js?v=6" defer></script>
+<script>
+/* Live stock: marks sizes that are sold out or low, from /api/inventory */
+(function () {
+  function apply(inv) {
+    var P = inv && inv.products; if (!P) return;
+    document.querySelectorAll(".merch-item").forEach(function (card) {
+      var btn = card.querySelector("[data-preorder],[data-add]"); if (!btn) return;
+      var key = btn.getAttribute("data-preorder") || btn.getAttribute("data-add"), p = P[key]; if (!p) return;
+      var note = card.querySelector(".merch-stock"); if (!note) { note = document.createElement("p"); note.className = "merch-stock"; btn.parentNode.insertBefore(note, btn); }
+      var total = 0, low = [];
+      var chips = card.querySelectorAll(".merch-sizes input");
+      if (chips.length) {
+        chips.forEach(function (inp) {
+          var n = p.sizes[inp.value] || 0; total += n;
+          var lab = inp.closest("label"); inp.disabled = n <= 0; lab.classList.toggle("is-out", n <= 0);
+          lab.title = n <= 0 ? "Sold out" : (n <= 2 ? "Only " + n + " left" : "");
+          if (n <= 0 && inp.checked) inp.checked = false;
+          if (n > 0 && n <= 2) low.push(inp.value + ": " + n + " left");
+        });
+        note.textContent = total <= 0 ? "" : low.length ? "Almost gone · " + low.join(" · ") : "";
+      } else {
+        total = p.sizes[""] || 0;
+        note.textContent = total > 0 && total <= 3 ? "Only " + total + " left" : "";
+      }
+      note.hidden = !note.textContent;
+      if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+      btn.disabled = total <= 0; btn.innerHTML = total <= 0 ? "Sold out" : btn.dataset.label;
+      card.classList.toggle("merch-out", total <= 0);
+    });
+  }
+  function load(fresh) {
+    fetch("/api/inventory" + (fresh ? "?t=" + Date.now() : ""), { cache: fresh ? "no-store" : "default" }).then(function (r) { return r.ok ? r.json() : null; }).then(apply).catch(function () {});
+  }
+  window.SSCInventory = load;
+  load(false);
+})();
+</script>
 </body>
 </html>

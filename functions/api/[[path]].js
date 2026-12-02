@@ -1126,6 +1126,21 @@ var require_create_checkout = __commonJS({
         intake.waiver.ip = String(h["cf-connecting-ip"] || h["x-forwarded-for"] || "").split(",")[0].trim() || null;
         intake.waiver.userAgent = clean(h["user-agent"], 200) || null;
       }
+      if (!errors.length && lines.some((l) => CATALOG[l.id] && CATALOG[l.id].kind === "merch")) {
+        try {
+          const invMod = require_inventory();
+          invMod.reset();
+          const inv = await invMod.compute(event);
+          for (const l of lines) {
+            const it = CATALOG[l.id];
+            if (!it || it.kind !== "merch") continue;
+            const n = invMod.left(inv, l.id, "");
+            if (n === null) continue;
+            if (n <= 0) errors.push(`Sorry, the ${it.className} is sold out. Please remove it from your cart.`);
+            else if (l.qty > n) errors.push(`Only ${n} ${it.className}${n === 1 ? " is" : "s are"} left. Please lower the quantity in your cart.`);
+          }
+        } catch (e) { console.error("Inventory check failed:", e && e.message); }
+      }
       if (errors.length) return json(400, { error: errors[0], errors, code: "invalid_details" });
       const ref = "SSC-" + randomHex(4).toUpperCase();
       let gift = null;
@@ -2877,6 +2892,7 @@ var require_form = __commonJS({
       const title = rec.fields && rec.fields.preorder ? "Merch preorder" : FORMS[rec.form] || rec.form;
       const who = rec.fields.name || rec.fields.email || "Someone";
       const rows = Object.entries(rec.fields);
+      if (rec.stock && rec.stock.summary) rows.push(["Stock left now", rec.stock.summary.join("\n")]);
       const text = `${title} from seasculptclub.com
 
 ` + rows.map(([k, v]) => `${LABELS[k] || k}: ${v}`).join("\n") + `
@@ -2886,7 +2902,7 @@ Sent ${rec.createdAt}`;
       const payload = {
         from: env.BOOKING_EMAIL_FROM || "Sea Sculpt Club <bookings@seasculptclub.com>",
         to: [env.FORMS_EMAIL_TO || "seasculptclub@gmail.com"],
-        subject: rec.fields.preorder ? `New merch preorder: ${rec.fields.preorder}${rec.fields.size ? ", size " + rec.fields.size : ""} (${rec.fields.email})` : rec.form === "newsletter" ? `New newsletter signup: ${rec.fields.email}` : `${title}: ${who}`,
+        subject: rec.fields.preorder ? `New merch preorder: ${rec.fields.preorder}${rec.fields.size ? ", size " + rec.fields.size : ""}${rec.stock && rec.stock.leftForThis != null ? (rec.stock.leftForThis <= 0 ? " \u2014 now SOLD OUT in this size" : ` \u2014 ${rec.stock.leftForThis} left`) : ""} (${rec.fields.email})` : rec.form === "newsletter" ? `New newsletter signup: ${rec.fields.email}` : `${title}: ${who}`,
         text,
         html
       };
@@ -2945,6 +2961,16 @@ Sent ${rec.createdAt}`;
         if (!EMAIL_RE.test(fields.email || "")) return reply(event, 400, { error: "Please enter a valid email address." });
         if (form2 !== "newsletter" && !fields.message) return reply(event, 400, { error: "Please include a message." });
       }
+      let stockNote = null;
+      if (fields.preorder) {
+        try {
+          const invMod = require_inventory();
+          invMod.reset();
+          const inv0 = await invMod.compute(event);
+          const n0 = invMod.left(inv0, fields.preorder, fields.size);
+          if (n0 !== null && n0 <= 0) return reply(event, 409, { error: `Sorry, the ${fields.preorder}${fields.size ? " in size " + fields.size : ""} is sold out.`, code: "sold_out" });
+        } catch (e) { console.error("Inventory check failed:", e && e.message); }
+      }
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const rec = { id: randomHex(6), form: form2, fields, createdAt: now, page: clean(event.headers && (event.headers.referer || ""), 300) };
       const key = `forms/${now}-${rec.id}`;
@@ -2955,6 +2981,20 @@ Sent ${rec.createdAt}`;
         saved = true;
       } catch (err) {
         console.error("Could not save form submission:", err && err.message);
+      }
+      if (fields.preorder) {
+        try {
+          const invMod = require_inventory();
+          invMod.reset();
+          const inv1 = await invMod.compute(event);
+          const lines1 = [];
+          for (const [k, st] of Object.entries(inv1.stock)) {
+            const parts = Object.entries(st.sizes).map(([z, v]) => (z ? z + " " : "") + v.left + (v.oversold ? ` (OVERSOLD by ${v.oversold})` : ""));
+            lines1.push(`${st.name}: ${parts.join(", ")} left`);
+          }
+          const n1 = invMod.left(inv1, fields.preorder, fields.size);
+          rec.stock = { leftForThis: n1, summary: lines1 };
+        } catch (e) { console.error("Inventory summary failed:", e && e.message); }
       }
       rec.email = await sendFormEmail(rec, process.env);
       if (saved) {
@@ -3178,6 +3218,104 @@ var form = __toESM(require_form());
 var sendGifts = __toESM(require_send_gifts());
 var giftCode = __toESM(require_gift_code());
 var paypal = __toESM(require_paypal());
+
+// cf/src/lib/inventory.js: merch stock on hand (what was bought) minus paid clip sales and merch preorders.
+var require_inventory = __commonJS({
+  "cf/src/lib/inventory.js"(exports, module) {
+    var { store } = require_store();
+    // What was bought (Dec 2, 2026). The 6 butter yellow sets are sold as a set or as a separate top / bottom,
+    // so the top and the bottom are counted on their own.
+    var STOCK = {
+      "mockneck": { name: "Sea Sculpt Signature Mock Neck", sizes: { S: 2, M: 2, L: 2, XL: 1 } },
+      "yellow-top": { name: "Butter Yellow Sweatshirt (from the 6 sets)", sizes: { S: 2, M: 2, L: 2 } },
+      "yellow-bottom": { name: "Butter Yellow Sweatpants (from the 6 sets)", sizes: { S: 2, M: 2, L: 2 } },
+      "clip-butter": { name: "Butter Yellow Claw Clip", sizes: { "": 10 } },
+      "clip-blue": { name: "Sea Sculpt Blue Claw Clip", sizes: { "": 10 } }
+    };
+    // What each website product takes from stock.
+    var PRODUCTS = {
+      "Sea Sculpt Signature Mock Neck": { key: "mockneck", uses: ["mockneck"] },
+      "Butter Yellow Sweatsuit Set": { key: "set-yellow", uses: ["yellow-top", "yellow-bottom"] },
+      "Butter Yellow Sweatshirt": { key: "sweatshirt-yellow", uses: ["yellow-top"] },
+      "Butter Yellow Sweatpants": { key: "sweatpants-yellow", uses: ["yellow-bottom"] },
+      "merch-clip-butter": { key: "merch-clip-butter", label: "Butter Yellow Claw Clip", uses: ["clip-butter"] },
+      "merch-clip-blue": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"] }
+    };
+    var OWNER = /^(seasculptclub@gmail\.com|info@seasculptclub\.com)$/i;
+    var cache = null;
+    async function compute(event) {
+      if (cache && Date.now() - cache.at < 2e4) return cache.value;
+      const db = store(event);
+      const used = {};
+      for (const k of Object.keys(STOCK)) { used[k] = {}; for (const z of Object.keys(STOCK[k].sizes)) used[k][z] = { sold: 0, preordered: 0 }; }
+      const add = (product, size, n, field) => {
+        const p = PRODUCTS[product];
+        if (!p) return;
+        for (const k of p.uses) {
+          const z = Object.prototype.hasOwnProperty.call(STOCK[k].sizes, "") ? "" : String(size || "").toUpperCase();
+          if (!used[k][z]) used[k][z] = { sold: 0, preordered: 0, notStocked: true };
+          used[k][z][field] += n;
+        }
+      };
+      const sales = [], preorders = [];
+      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+        const r = await db.get(b.key);
+        if (!r || r.livemode === false || r.status !== "paid") continue;
+        if (OWNER.test(String(r.purchaser && r.purchaser.email || ""))) continue;
+        for (const it of r.items || []) {
+          if (it.kind !== "merch" || it.cancelled) continue;
+          const n = Math.max(1, +it.spots || +it.qty || 1);
+          add(it.catalogId, "", n, "sold");
+          sales.push({ product: it.catalogId, qty: n, amount: (it.unitAmount || 0) * n, at: r.paidAt || r.createdAt });
+        }
+      }
+      for (const b of (await db.list({ prefix: "forms/" })).blobs) {
+        const f = await db.get(b.key);
+        const x = f && f.fields;
+        if (!x || !x.preorder || OWNER.test(String(x.email || ""))) continue;
+        const n = Math.max(1, parseInt(x.quantity, 10) || 1);
+        add(x.preorder, x.size, n, "preordered");
+        preorders.push({ product: x.preorder, size: x.size || "", qty: n, at: f.createdAt });
+      }
+      const stock = {};
+      for (const k of Object.keys(STOCK)) {
+        stock[k] = { name: STOCK[k].name, sizes: {} };
+        for (const z of Object.keys(used[k])) {
+          const start = STOCK[k].sizes[z] || 0, u = used[k][z];
+          stock[k].sizes[z] = { start, sold: u.sold, preordered: u.preordered, left: Math.max(0, start - u.sold - u.preordered), oversold: Math.max(0, u.sold + u.preordered - start) };
+        }
+      }
+      // What each website product has left, per size (a set has as many as the scarcer of top / bottom).
+      const products = {};
+      for (const [name, p] of Object.entries(PRODUCTS)) {
+        const sizes = {};
+        const zs = Object.keys(STOCK[p.uses[0]].sizes);
+        for (const z of zs) sizes[z] = Math.min(...p.uses.map((k) => (stock[k].sizes[z] || { left: 0 }).left));
+        products[p.key] = { name: p.label || name, sizes };
+      }
+      const value = { updatedAt: new Date().toISOString(), products, stock, counts: { sales: sales.length, preorders: preorders.length } };
+      cache = { at: Date.now(), value };
+      return value;
+    }
+    function left(inv, product, size) {
+      const p = PRODUCTS[product];
+      if (!p) return null;
+      const pr = inv.products[p.key];
+      const z = Object.prototype.hasOwnProperty.call(pr.sizes, "") ? "" : String(size || "").toUpperCase();
+      return Object.prototype.hasOwnProperty.call(pr.sizes, z) ? pr.sizes[z] : 0;
+    }
+    function reset() { cache = null; }
+    exports.STOCK = STOCK; exports.PRODUCTS = PRODUCTS; exports.compute = compute; exports.left = left; exports.reset = reset;
+    exports.handler = async (event) => {
+      if (event.httpMethod !== "GET") return { statusCode: 405, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Method not allowed" }) };
+      const inv = await compute(event);
+      const pub = { updatedAt: inv.updatedAt, products: inv.products };
+      return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=20" }, body: JSON.stringify(q(event).full ? inv : pub) };
+    };
+    function q(event) { return event.queryStringParameters || {}; }
+  }
+});
+var inventory = require_inventory();
 var HANDLERS = {
   "create-checkout": createCheckout.handler,
   "stripe-webhook": stripeWebhook.handler,
@@ -3189,7 +3327,8 @@ var HANDLERS = {
   "paypal-config": paypal.config,
   "paypal-capture": paypal.capture,
   "paypal-cancel": paypal.cancel,
-  "paypal-webhook": paypal.webhook
+  "paypal-webhook": paypal.webhook,
+  "inventory": inventory.handler
 };
 function useEnv(env) {
   if (!globalThis.process) globalThis.process = { env: {} };

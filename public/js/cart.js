@@ -499,13 +499,14 @@
         data.append("preorder", cur.product); if (cur.size) data.append("size", cur.size); data.append("interest", "preorder-popup");
         fetch("/api/form", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: data.toString() })
           .then(function (r) {
+            if (r.status === 409) return r.json().catch(function () { return {}; }).then(function (j) { var m = new Error("sold_out"); m.msg = (j && j.error) || "Sorry, that size just sold out."; throw m; });
             if (!r.ok) throw new Error("HTTP " + r.status);
             try { var d = loadDetails(); d.purchaser = d.purchaser || {}; d.purchaser.name = d.purchaser.name || name; d.purchaser.email = d.purchaser.email || email; saveDetails(d); } catch (x) {}
             f.hidden = true; var done = preDlg.querySelector(".pre-done"); done.hidden = false;
             done.querySelector(".pre-done-text").textContent = cur.product + (cur.size ? ", size " + cur.size : "") + ". No payment today: we'll email " + email + " when it's ready.";
             track("preorder", { item_name: cur.product, size: cur.size || "" });
           })
-          .catch(function () { err.textContent = "Something went wrong. Please try again."; })
+          .catch(function (x) { err.textContent = (x && x.msg) || "Something went wrong. Please try again."; if (x && x.msg && window.SSCInventory) window.SSCInventory(true); })
           .then(function () { btn.disabled = false; btn.textContent = "Place preorder"; });
       });
     }
