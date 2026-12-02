@@ -1385,3 +1385,5 @@ html.bf-on .bf-off{display:none !important;}
 .merch-sizes label.is-out input{cursor:not-allowed;}
 .merch-stock{margin:0 0 10px;font:500 .74rem/1.4 "Jost",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#B8562E;}
 .merch-item .cl-btn[disabled]{opacity:.5;cursor:not-allowed;}
+.merch-badge.is-soldout{background:#B8562E;color:#fff;}
+.merch-out .mg-track img{opacity:.72;}

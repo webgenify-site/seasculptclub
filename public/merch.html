@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf81">
+<link rel="stylesheet" href="css/coastal.css?v=cf82">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/merch">
@@ -279,36 +279,63 @@
 </footer>
 <script src="js/script.js?v=cf13"></script>
 <script src="js/dates.js?v=cf7"></script>
-<script src="js/cart.js?v=cf49" defer></script>
+<script src="js/cart.js?v=cf50" defer></script>
 <script src="js/winter.js?v=6" defer></script>
 <script>
-/* Live stock: marks sizes that are sold out or low, from /api/inventory */
+/* Live stock: when something sells out it says so, and switches to a preorder for the restock. */
 (function () {
+  var INV = null, NAMES = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Sea Sculpt Blue Claw Clip" };
+  window.SSCIsOut = function (it) {
+    if (!INV || !it) return false;
+    for (var k in INV.products) { var p = INV.products[k]; if (p.name === it.product) return (p.sizes[it.size || ""] || 0) <= 0; }
+    return false;
+  };
   function apply(inv) {
-    var P = inv && inv.products; if (!P) return;
+    var P = inv && inv.products; if (!P) return; INV = inv;
     document.querySelectorAll(".merch-item").forEach(function (card) {
       var btn = card.querySelector("[data-preorder],[data-add]"); if (!btn) return;
-      var key = btn.getAttribute("data-preorder") || btn.getAttribute("data-add"), p = P[key]; if (!p) return;
+      if (!btn.dataset.key) { btn.dataset.key = btn.getAttribute("data-preorder") || btn.getAttribute("data-add"); btn.dataset.label = btn.innerHTML; btn.dataset.mode = btn.hasAttribute("data-add") ? "add" : "pre"; }
+      var key = btn.dataset.key, p = P[key]; if (!p) return;
+      var info = card.querySelector(".merch-info");
       var note = card.querySelector(".merch-stock"); if (!note) { note = document.createElement("p"); note.className = "merch-stock"; btn.parentNode.insertBefore(note, btn); }
-      var total = 0, low = [];
+      var pnote = card.querySelector(".merch-pre-note");
+      if (pnote && !pnote.dataset.orig) pnote.dataset.orig = pnote.innerHTML;
+      var badge = card.querySelector(".merch-badge");
+      if (badge && !badge.dataset.orig) badge.dataset.orig = badge.textContent;
+      var total = 0, out = [], last = [];
       var chips = card.querySelectorAll(".merch-sizes input");
-      if (chips.length) {
-        chips.forEach(function (inp) {
-          var n = p.sizes[inp.value] || 0; total += n;
-          var lab = inp.closest("label"); inp.disabled = n <= 0; lab.classList.toggle("is-out", n <= 0);
-          lab.title = n <= 0 ? "Sold out" : (n === 1 ? "Last one" : "");
-          if (n <= 0 && inp.checked) inp.checked = false;
-          if (n === 1) low.push(inp.value);
-        });
-        note.textContent = total <= 0 ? "" : low.length ? "Last one left in " + low.join(", ") : "";
-      } else {
-        total = p.sizes[""] || 0;
-        note.textContent = total > 0 && total <= 3 ? "Only " + total + " left" : "";
-      }
+      chips.forEach(function (inp) {
+        var n = p.sizes[inp.value] || 0; total += n;
+        var lab = inp.closest("label"); lab.classList.toggle("is-out", n <= 0);
+        lab.title = n <= 0 ? "Sold out: preorder for the restock" : (n === 1 ? "Last one" : "");
+        if (n <= 0) out.push(inp.value); else if (n === 1) last.push(inp.value);
+      });
+      if (!chips.length) total = p.sizes[""] || 0;
+      var soldOut = total <= 0;
+      card.classList.toggle("merch-out", soldOut);
+      // Badge on the photo
+      if (soldOut) {
+        if (!badge) { var g = card.querySelector(".mg"); badge = document.createElement("span"); badge.className = "merch-badge"; badge.dataset.orig = ""; if (g) g.appendChild(badge); }
+        badge.textContent = "Sold out"; badge.classList.add("is-soldout"); badge.hidden = false;
+      } else if (badge) { badge.textContent = badge.dataset.orig; badge.classList.remove("is-soldout"); badge.hidden = !badge.dataset.orig; }
+      // Note above the button
+      note.textContent = soldOut ? "" : out.length ? "Sold out in " + out.join(", ") + " · you can still preorder for the restock" : last.length ? "Last one left in " + last.join(", ") : (!chips.length && total <= 3 ? "Only " + total + " left" : "");
       note.hidden = !note.textContent;
-      if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
-      btn.disabled = total <= 0; btn.innerHTML = total <= 0 ? "Sold out" : btn.dataset.label;
-      card.classList.toggle("merch-out", total <= 0);
+      // Button: a sold-out paid item becomes a free preorder
+      var price = btn.dataset.label.replace(/^.*?(\$[\d.,]+).*$/, "$1");
+      if (soldOut) {
+        if (btn.dataset.mode === "add") { btn.removeAttribute("data-add"); btn.setAttribute("data-preorder", key); }
+        btn.innerHTML = "Preorder restock &middot; " + price;
+      } else {
+        if (btn.dataset.mode === "add") { btn.removeAttribute("data-preorder"); btn.setAttribute("data-add", key); }
+        btn.innerHTML = btn.dataset.label;
+      }
+      btn.disabled = false;
+      // Small print under the button
+      if (soldOut) {
+        if (!pnote) { pnote = document.createElement("p"); pnote.className = "merch-pre-note"; pnote.dataset.orig = ""; btn.parentNode.insertBefore(pnote, btn.nextSibling); }
+        pnote.innerHTML = "No payment today. We&rsquo;ll email you as soon as it&rsquo;s back in stock."; pnote.hidden = false;
+      } else if (pnote) { pnote.innerHTML = pnote.dataset.orig; pnote.hidden = !pnote.dataset.orig; }
     });
   }
   function load(fresh) {
@@ -316,6 +343,7 @@
   }
   window.SSCInventory = load;
   load(false);
+  setInterval(function () { if (!document.hidden) load(true); }, 60000);
 })();
 </script>
 </body>

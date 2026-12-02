@@ -435,7 +435,7 @@
   function waitlistRows() {
     return (data.forms || []).map(function (r) {
       var f = r.fields || {}, product = f.preorder || PREORDER_SLUGS[f.interest];
-      return product ? { at: r.createdAt, name: f.name || "", email: f.email || "", phone: f.phone || "", product: product, size: f.size || "", qty: Math.max(1, parseInt(f.quantity, 10) || 1) } : null;
+      return product ? { at: r.createdAt, name: f.name || "", email: f.email || "", phone: f.phone || "", product: product, size: f.size || "", qty: Math.max(1, parseInt(f.quantity, 10) || 1), restock: f.restock === "yes" } : null;
     }).filter(Boolean).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
   }
   // Merch: stock, listings & margins, who bought / preordered what, and what was spent (all live from the site).
@@ -469,7 +469,7 @@
     var order = ["S", "M", "L", "XL", ""];
     var invRows = Object.keys(st).map(function (k) {
       return Object.keys(st[k].sizes).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).map(function (z) {
-        var v = st[k].sizes[z], status = v.oversold ? '<strong style="color:#a33">Oversold by ' + v.oversold + '</strong>' : v.left <= 0 ? '<strong style="color:#a33">Sold out</strong>' : v.left === 1 ? '<span style="color:#B8562E">Last one</span>' : "In stock";
+        var v = st[k].sizes[z], status = (v.oversold || 0) > (v.waiting || 0) ? '<strong style="color:#a33">Oversold by ' + (v.oversold - (v.waiting || 0)) + '</strong>' : v.waiting ? '<strong style="color:#a33">Sold out</strong> &middot; ' + v.waiting + ' waiting for restock' : v.left <= 0 ? '<strong style="color:#a33">Sold out</strong>' : v.left === 1 ? '<span style="color:#B8562E">Last one</span>' : "In stock";
         return '<tr><td><strong>' + esc(st[k].name) + '</strong></td><td>' + esc(z || "One size") + '</td><td>' + v.start + '</td><td>' + v.sold + '</td><td>' + v.preordered + '</td><td><strong>' + v.left + '</strong></td><td>' + status + '</td></tr>';
       }).join("");
     }).join("");
@@ -483,7 +483,7 @@
     var bought = '<section class="group"><div class="group-head"><h2>What we spent</h2></div><div class="scroll"><table><thead><tr><th>Purchase</th><th>Vendor</th><th>Date</th><th>Qty</th><th>Items</th><th>Shipping share</th><th>Total</th><th>Cost / unit</th></tr></thead><tbody>' +
       (M.purchases || []).map(function (p) { return '<tr><td><strong>' + esc(p.what) + '</strong>' + (p.resale ? '' : '<br><small class="notes">Not for resale</small>') + '</td><td>' + esc(p.vendor) + '</td><td>' + esc(p.date) + '</td><td>' + p.qty + '</td><td>' + $$(p.items) + '</td><td>' + $$(p.shipping) + '</td><td>' + $$(p.items + p.shipping) + '</td><td>' + (p.resale ? $$(Math.round((p.items + p.shipping) / p.qty)) : '') + '</td></tr>'; }).join("") +
       '<tr><td><strong>Total</strong></td><td></td><td></td><td></td><td></td><td></td><td><strong>' + $$(spentAll) + '</strong></td><td></td></tr></tbody></table></div><p class="notes" style="margin-top:8px">Not counted yet: adding the Sea Sculpt lettering to the sweatshirts and sets, Stripe fees (about 3%), and in-person sales (tell Claude and they\'ll be added).</p></section>';
-    data.forms = (M.preorders || []).map(function (o) { return { createdAt: o.at, fields: { name: o.name, email: o.email, phone: o.phone, preorder: o.product, size: o.size, quantity: String(o.qty) } }; });
+    data.forms = (M.preorders || []).map(function (o) { return { createdAt: o.at, fields: { name: o.name, email: o.email, phone: o.phone, preorder: o.product, size: o.size, quantity: String(o.qty), restock: o.restock ? "yes" : "" } }; });
     $("list").innerHTML = head + inv + lst + who + '<div id="merchPre"></div>' + bought;
     renderWaitlist(true);
   }
@@ -501,7 +501,7 @@
       }).join("") + '</tbody></table></div></section>';
     var list = '<section class="group"><div class="group-head"><h2>Everyone who preordered</h2></div><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Interested in</th><th>Size</th><th>Signed up</th></tr></thead><tbody>' +
       rows.map(function (x) {
-        return '<tr><td><strong>' + (x.name ? esc(x.name) : '<span class="notes">Not given</span>') + '</strong></td><td><a class="ref" href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a></td><td>' + esc(x.product) + (x.qty > 1 ? ' <strong>&times;' + x.qty + '</strong>' : '') + (x.phone ? '<br><small>' + esc(x.phone) + '</small>' : '') + '</td><td>' + esc(x.size || "") + '</td><td>' + esc(new Date(x.at).toLocaleString()) + '</td></tr>';
+        return '<tr><td><strong>' + (x.name ? esc(x.name) : '<span class="notes">Not given</span>') + '</strong></td><td><a class="ref" href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a></td><td>' + esc(x.product) + (x.qty > 1 ? ' <strong>&times;' + x.qty + '</strong>' : '') + (x.restock ? ' <span class="acct-pre-tag" style="background:#B8562E;color:#fff;padding:2px 6px;border-radius:999px;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase">Restock</span>' : '') + (x.phone ? '<br><small>' + esc(x.phone) + '</small>' : '') + '</td><td>' + esc(x.size || "") + '</td><td>' + esc(new Date(x.at).toLocaleString()) + '</td></tr>';
       }).join("") + '</tbody></table></div></section>';
     box.innerHTML = summary + list;
     $("wlCsv").addEventListener("click", function () {

@@ -36,6 +36,8 @@
     { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", amount: 5000, sizes: true },
     { key: "sweatpants-blue", name: "Sea Sculpt Blue Sweatpants", amount: 5000, sizes: true },
     { key: "mockneck", name: "Sea Sculpt Signature Mock Neck", amount: 6000, sizes: true },
+    { key: "merch-clip-butter", name: "Butter Yellow Claw Clip", amount: 1800, sizes: false },
+    { key: "merch-clip-blue", name: "Sea Sculpt Blue Claw Clip", amount: 1800, sizes: false },
     { key: "socks", name: "Sea Sculpt Grippy Socks", amount: 2200, sizes: false }
   ];
   PREORDERS.forEach(function (p) {
@@ -505,6 +507,7 @@
             f.hidden = true; var done = preDlg.querySelector(".pre-done"); done.hidden = false;
             done.querySelector(".pre-done-text").textContent = cur.product + (cur.size ? ", size " + cur.size : "") + ". No payment today: we'll email " + email + " when it's ready.";
             track("preorder", { item_name: cur.product, size: cur.size || "" });
+            if (window.SSCInventory) setTimeout(function () { window.SSCInventory(true); }, 600);
           })
           .catch(function (x) { err.textContent = (x && x.msg) || "Something went wrong. Please try again."; if (x && x.msg && window.SSCInventory) window.SSCInventory(true); })
           .then(function () { btn.disabled = false; btn.textContent = "Place preorder"; });
@@ -514,7 +517,7 @@
     var f = preDlg.querySelector(".pre-form");
     f.hidden = false; preDlg.querySelector(".pre-done").hidden = true; preDlg.querySelector(".pre-err").textContent = "";
     preDlg.querySelector(".pre-title").textContent = it.product;
-    preDlg.querySelector(".pre-sub").textContent = (it.size ? "Size " + it.size + " · " : "") + money(it.amount) + " when it drops";
+    preDlg.querySelector(".pre-sub").textContent = (it.size ? "Size " + it.size + " · " : "") + money(it.amount) + (window.SSCIsOut && window.SSCIsOut(it) ? " · sold out: we'll email you when it's restocked" : " when it drops");
     var saved = (loadDetails().purchaser) || {};
     if (!f.name.value) f.name.value = saved.name || (member && member.name) || "";
     if (!f.email.value) f.email.value = saved.email || (member && member.email) || "";

@@ -2932,7 +2932,7 @@ Sent ${rec.createdAt}`;
       const payload = {
         from: env.BOOKING_EMAIL_FROM || "Sea Sculpt Club <bookings@seasculptclub.com>",
         to: [env.FORMS_EMAIL_TO || "seasculptclub@gmail.com"],
-        subject: rec.fields.preorder ? `New merch preorder: ${rec.fields.preorder}${rec.fields.size ? ", size " + rec.fields.size : ""}${rec.stock && rec.stock.leftForThis != null ? (rec.stock.leftForThis <= 0 ? " \u2014 now SOLD OUT in this size" : ` \u2014 ${rec.stock.leftForThis} left`) : ""} (${rec.fields.email})` : rec.form === "newsletter" ? `New newsletter signup: ${rec.fields.email}` : `${title}: ${who}`,
+        subject: rec.fields.preorder ? `${rec.fields.restock === "yes" ? "Restock preorder (sold out)" : "New merch preorder"}: ${rec.fields.preorder}${rec.fields.size ? ", size " + rec.fields.size : ""}${rec.stock && rec.stock.leftForThis != null ? (rec.stock.leftForThis <= 0 ? (rec.fields.restock === "yes" ? " \u2014 waiting for restock" : " \u2014 now SOLD OUT in this size") : ` \u2014 ${rec.stock.leftForThis} left`) : ""} (${rec.fields.email})` : rec.form === "newsletter" ? `New newsletter signup: ${rec.fields.email}` : `${title}: ${who}`,
         text,
         html
       };
@@ -2998,7 +2998,7 @@ Sent ${rec.createdAt}`;
           invMod.reset();
           const inv0 = await invMod.compute(event);
           const n0 = invMod.left(inv0, fields.preorder, fields.size);
-          if (n0 !== null && n0 <= 0) return reply(event, 409, { error: `Sorry, the ${fields.preorder}${fields.size ? " in size " + fields.size : ""} is sold out.`, code: "sold_out" });
+          if (n0 !== null && n0 <= 0) fields.restock = "yes";
         } catch (e) { console.error("Inventory check failed:", e && e.message); }
       }
       const now = (/* @__PURE__ */ new Date()).toISOString();
@@ -3019,7 +3019,7 @@ Sent ${rec.createdAt}`;
           const inv1 = await invMod.compute(event);
           const lines1 = [];
           for (const [k, st] of Object.entries(inv1.stock)) {
-            const parts = Object.entries(st.sizes).map(([z, v]) => (z ? z + " " : "") + v.left + (v.oversold ? ` (OVERSOLD by ${v.oversold})` : ""));
+            const parts = Object.entries(st.sizes).map(([z, v]) => (z ? z + " " : "") + v.left + (v.waiting ? ` (+${v.waiting} waiting for restock)` : "") + (v.oversold > v.waiting ? ` (OVERSOLD by ${v.oversold - v.waiting})` : ""));
             lines1.push(`${st.name}: ${parts.join(", ")} left`);
           }
           const n1 = invMod.left(inv1, fields.preorder, fields.size);
@@ -3269,6 +3269,8 @@ var require_inventory = __commonJS({
       "Butter Yellow Sweatshirt": { key: "sweatshirt-yellow", uses: ["yellow-top"] },
       "Butter Yellow Sweatpants": { key: "sweatpants-yellow", uses: ["yellow-bottom"] },
       "merch-clip-butter": { key: "merch-clip-butter", label: "Butter Yellow Claw Clip", uses: ["clip-butter"] },
+      "Butter Yellow Claw Clip": { key: "merch-clip-butter", label: "Butter Yellow Claw Clip", uses: ["clip-butter"], alias: true },
+      "Sea Sculpt Blue Claw Clip": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"], alias: true },
       "merch-clip-blue": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"] }
     };
     var OWNER = /^(seasculptclub@gmail\.com|info@seasculptclub\.com)$/i;
@@ -3312,12 +3314,14 @@ var require_inventory = __commonJS({
         stock[k] = { name: STOCK[k].name, sizes: {} };
         for (const z of Object.keys(used[k])) {
           const start = STOCK[k].sizes[z] || 0, u = used[k][z];
-          stock[k].sizes[z] = { start, sold: u.sold, preordered: u.preordered, left: Math.max(0, start - u.sold - u.preordered), oversold: Math.max(0, u.sold + u.preordered - start) };
+          const over = Math.max(0, u.sold + u.preordered - start);
+          stock[k].sizes[z] = { start, sold: u.sold, preordered: u.preordered, left: Math.max(0, start - u.sold - u.preordered), oversold: over, waiting: Math.min(over, u.preordered) };
         }
       }
       // What each website product has left, per size (a set has as many as the scarcer of top / bottom).
       const products = {};
       for (const [name, p] of Object.entries(PRODUCTS)) {
+        if (p.alias) continue;
         const sizes = {};
         const zs = Object.keys(STOCK[p.uses[0]].sizes);
         for (const z of zs) sizes[z] = Math.min(...p.uses.map((k) => (stock[k].sizes[z] || { left: 0 }).left));
@@ -3378,7 +3382,7 @@ var require_inventory = __commonJS({
         const f = await db.get(b.key);
         const x = f && f.fields;
         if (!x || !x.preorder) continue;
-        preorders.push({ at: f.createdAt, name: x.name || "", email: x.email || "", phone: x.phone || "", product: x.preorder, key: keyOf[x.preorder] || null, size: x.size || "", qty: Math.max(1, parseInt(x.quantity, 10) || 1), test: OWNER.test(String(x.email || "")), tracked: !!PRODUCTS[x.preorder] });
+        preorders.push({ at: f.createdAt, name: x.name || "", email: x.email || "", phone: x.phone || "", product: x.preorder, key: keyOf[x.preorder] || null, size: x.size || "", qty: Math.max(1, parseInt(x.quantity, 10) || 1), restock: x.restock === "yes", test: OWNER.test(String(x.email || "")), tracked: !!PRODUCTS[x.preorder] });
       }
       orders.sort((a2, b2) => String(b2.at).localeCompare(String(a2.at)));
       preorders.sort((a2, b2) => String(b2.at).localeCompare(String(a2.at)));
