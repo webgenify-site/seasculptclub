@@ -296,11 +296,11 @@
         chips.forEach(function (inp) {
           var n = p.sizes[inp.value] || 0; total += n;
           var lab = inp.closest("label"); inp.disabled = n <= 0; lab.classList.toggle("is-out", n <= 0);
-          lab.title = n <= 0 ? "Sold out" : (n <= 2 ? "Only " + n + " left" : "");
+          lab.title = n <= 0 ? "Sold out" : (n === 1 ? "Last one" : "");
           if (n <= 0 && inp.checked) inp.checked = false;
-          if (n > 0 && n <= 2) low.push(inp.value + ": " + n + " left");
+          if (n === 1) low.push(inp.value);
         });
-        note.textContent = total <= 0 ? "" : low.length ? "Almost gone · " + low.join(" · ") : "";
+        note.textContent = total <= 0 ? "" : low.length ? "Last one left in " + low.join(", ") : "";
       } else {
         total = p.sizes[""] || 0;
         note.textContent = total > 0 && total <= 3 ? "Only " + total + " left" : "";
