@@ -35,6 +35,7 @@
     { key: "sweatshirt-blue", name: "Sea Sculpt Blue Sweatshirt", amount: 6000, sizes: true },
     { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", amount: 5000, sizes: true },
     { key: "sweatpants-blue", name: "Sea Sculpt Blue Sweatpants", amount: 5000, sizes: true },
+    { key: "mockneck", name: "Sea Sculpt Signature Mock Neck", amount: 6000, sizes: true },
     { key: "socks", name: "Sea Sculpt Grippy Socks", amount: 2200, sizes: false }
   ];
   PREORDERS.forEach(function (p) {
