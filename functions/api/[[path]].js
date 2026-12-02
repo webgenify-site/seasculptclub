@@ -2547,6 +2547,9 @@ var require_admin_bookings = __commonJS({
         const list = Object.keys(CATALOG).filter((k) => CATALOG[k].kind === "class").map((k) => ({ id: k, className: CATALOG[k].className, date: CATALOG[k].date || null, dateLabel: CATALOG[k].dateLabel || null, amount: CATALOG[k].amount || 0 }));
         return json(200, { view, records: list.sort((x, y) => String(x.date || "").localeCompare(String(y.date || ""))) });
       }
+      if (view === "merch") {
+        return json(200, { view, records: await require_inventory().adminView(event) });
+      }
       if (view === "forms") {
         const forms = await listForms(db);
         if (q.format === "csv") {
@@ -3332,6 +3335,56 @@ var require_inventory = __commonJS({
       return Object.prototype.hasOwnProperty.call(pr.sizes, z) ? pr.sizes[z] : 0;
     }
     function reset() { cache = null; }
+    // What was paid (from the vendor invoices). Shipping on the Sodalemons order ($146.38) is split by price.
+    var PURCHASES = [
+      { what: "Claw clips (10 yellow, 10 blue)", vendor: "Teach and Charm", date: "2026-11-11", qty: 20, items: 18000, shipping: 0, resale: true },
+      { what: "Signature Mock Necks (S2 M2 L2 XL1)", vendor: "Sodalemons", date: "2026-12-01", qty: 7, items: 12964, shipping: 4323, resale: true },
+      { what: "Butter Yellow sets (S2 M2 L2)", vendor: "Sodalemons", date: "2026-12-01", qty: 6, items: 23142, shipping: 7717, resale: true },
+      { what: "Other items on the same order (headband + 2 workout sets)", vendor: "Sodalemons", date: "2026-12-01", qty: 3, items: 7792, shipping: 2598, resale: false }
+    ];
+    // Website listings: price and cost per unit (cents).
+    var LISTINGS = [
+      { key: "mockneck", product: "Sea Sculpt Signature Mock Neck", price: 6000, cost: 2470, status: "Preorder" },
+      { key: "set-yellow", product: "Butter Yellow Sweatsuit Set", price: 11000, cost: 5143, status: "Preorder" },
+      { key: "sweatshirt-yellow", product: "Butter Yellow Sweatshirt", price: 6000, cost: 2572, status: "Preorder" },
+      { key: "sweatpants-yellow", product: "Butter Yellow Sweatpants", price: 5000, cost: 2572, status: "Preorder" },
+      { key: "merch-clip-butter", product: "Butter Yellow Claw Clip", price: 1800, cost: 900, status: "For sale" },
+      { key: "merch-clip-blue", product: "Sea Sculpt Blue Claw Clip", price: 1800, cost: 900, status: "For sale" }
+    ];
+    // Admin only (behind the bookings PIN/password): who bought and preordered what, plus costs.
+    async function adminView(event) {
+      reset();
+      const inv = await compute(event);
+      const db = store(event);
+      const nameOf = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Sea Sculpt Blue Claw Clip" };
+      const keyOf = {};
+      for (const [name, p] of Object.entries(PRODUCTS)) keyOf[name] = p.key;
+      const orders = [];
+      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+        const r = await db.get(b.key);
+        if (!r || r.livemode === false || r.status !== "paid") continue;
+        const owner = OWNER.test(String(r.purchaser && r.purchaser.email || ""));
+        const dl = r.intake && r.intake.delivery || {};
+        for (const it of r.items || []) {
+          if (it.kind !== "merch") continue;
+          const n = Math.max(1, +it.spots || +it.qty || 1);
+          orders.push({ at: r.paidAt || r.createdAt, ref: r.ref || "", name: r.purchaser && r.purchaser.name || "", email: r.purchaser && r.purchaser.email || "", phone: r.purchaser && r.purchaser.phone || "",
+            key: it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: (it.unitAmount || 0) * n, delivery: dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
+            cancelled: !!it.cancelled, test: owner });
+        }
+      }
+      const preorders = [];
+      for (const b of (await db.list({ prefix: "forms/" })).blobs) {
+        const f = await db.get(b.key);
+        const x = f && f.fields;
+        if (!x || !x.preorder) continue;
+        preorders.push({ at: f.createdAt, name: x.name || "", email: x.email || "", phone: x.phone || "", product: x.preorder, key: keyOf[x.preorder] || null, size: x.size || "", qty: Math.max(1, parseInt(x.quantity, 10) || 1), test: OWNER.test(String(x.email || "")), tracked: !!PRODUCTS[x.preorder] });
+      }
+      orders.sort((a2, b2) => String(b2.at).localeCompare(String(a2.at)));
+      preorders.sort((a2, b2) => String(b2.at).localeCompare(String(a2.at)));
+      return { updatedAt: inv.updatedAt, stock: inv.stock, products: inv.products, purchases: PURCHASES, listings: LISTINGS, orders, preorders, sheetUrl: "https://claude.ai/artifact/Y2abA7vk8GbMRkZcQUnaDz" };
+    }
+    exports.adminView = adminView;
     exports.STOCK = STOCK; exports.PRODUCTS = PRODUCTS; exports.compute = compute; exports.left = left; exports.reset = reset;
     exports.handler = async (event) => {
       if (event.httpMethod !== "GET") return { statusCode: 405, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Method not allowed" }) };
