@@ -1157,8 +1157,20 @@ var require_create_checkout = __commonJS({
         chargeLines = lines.map((l) => ({ ...l, chargeQty: l.qty - (plan.cover[l.id] || 0) })).filter((l) => l.chargeQty > 0);
       }
       if (gift && !chargeLines.length && !gift.topUpTotal) return freeBooking(event, { ref, mode, purchaser, lines, gift, intake });
+      // Loyalty: a signed-in member with an unused 5-class reward gets 10% off the merch in this order.
+      let memberMerch = null;
+      if (chargeLines.some((l) => CATALOG[l.id] && CATALOG[l.id].kind === "merch")) {
+        try {
+          const acctL = await accountForRequest(store(event), event);
+          if (acctL && acctL.email === purchaser.email.trim().toLowerCase()) {
+            const stL = await require_loyalty().status(store(event), acctL.email, acctL.user && acctL.user.name);
+            if (stL && stL.merchLeft > 0) memberMerch = { pct: stL.merchPct };
+          }
+        } catch (e) { console.error("Loyalty check failed:", e && e.message); }
+      }
+      const unitFor = (id) => CATALOG[id].kind === "merch" && memberMerch ? CATALOG[id].amount - Math.round(CATALOG[id].amount * memberMerch.pct / 100) : CATALOG[id].amount;
       // ---- PayPal: same cart, same server-side prices and codes; only the payment step differs ----
-      if (body.provider === "paypal") return paypalOrder(event, { ref, purchaser, lines, chargeLines, gift, intake, promoCode: String(body.promoCode || "").trim(), funding: body.funding === "venmo" ? "venmo" : "paypal" });
+      if (body.provider === "paypal") return paypalOrder(event, { ref, purchaser, lines, chargeLines, gift, intake, promoCode: String(body.promoCode || "").trim(), funding: body.funding === "venmo" ? "venmo" : "paypal", memberMerch, unitFor });
       const byPrice = /* @__PURE__ */ new Map();
       const missing = [];
       for (const line of chargeLines) {
@@ -1229,8 +1241,8 @@ var require_create_checkout = __commonJS({
         if (priceId.startsWith("inline:")) {
           const c = CATALOG[priceId.slice(7)];
           params.append(`line_items[${i}][price_data][currency]`, "usd");
-          params.append(`line_items[${i}][price_data][unit_amount]`, String(c.amount));
-          params.append(`line_items[${i}][price_data][product_data][name]`, c.className);
+          params.append(`line_items[${i}][price_data][unit_amount]`, String(unitFor(priceId.slice(7))));
+          params.append(`line_items[${i}][price_data][product_data][name]`, c.className + (c.kind === "merch" && memberMerch ? ` (${memberMerch.pct}% member reward)` : ""));
           const pdDesc = [c.dateLabel, c.time, c.location].filter(Boolean).join(" \xB7 ");
           if (pdDesc) params.append(`line_items[${i}][price_data][product_data][description]`, pdDesc);
         } else {
@@ -1343,7 +1355,8 @@ var require_create_checkout = __commonJS({
           intake,
           lines: lines.map((l) => ({ ...l, ...pick(CATALOG[l.id]), giftCovered: gift ? gift.cover[l.id] || 0 : 0 })),
           giftRedemption: gift ? { code: gift.code, kind: gift.kind, credits: gift.credits, value: gift.value } : null,
-          expectedAmount: chargeLines.reduce((n, l) => n + CATALOG[l.id].amount * l.chargeQty, 0) + (gift && gift.topUpTotal || 0)
+          memberMerch,
+          expectedAmount: chargeLines.reduce((n, l) => n + unitFor(l.id) * l.chargeQty, 0) + (gift && gift.topUpTotal || 0)
         });
       } catch (err) {
         console.error("Could not save pending booking (metadata backup will be used):", err && err.message);
@@ -1365,7 +1378,8 @@ var require_create_checkout = __commonJS({
       } catch (e) {
       }
     }
-    async function paypalOrder(event, { ref, purchaser, lines, chargeLines, gift, intake, promoCode, funding }) {
+    async function paypalOrder(event, { ref, purchaser, lines, chargeLines, gift, intake, promoCode, funding, memberMerch, unitFor }) {
+      unitFor = unitFor || ((id) => CATALOG[id].amount);
       const env = process.env;
       if (!paypalConfigured(env) || paypalVisibility(env) === "off") return json(400, { error: "PayPal isn't available right now. Please pay by card.", code: "paypal_off" });
       if (promoCode) return json(400, { error: "Promo codes work with card payment. Remove the code to pay with PayPal, or pay by card.", code: "promo_paypal" });
@@ -1373,7 +1387,7 @@ var require_create_checkout = __commonJS({
       for (const l of chargeLines) {
         if (!l.chargeQty) continue;
         const it = CATALOG[l.id];
-        items.push({ name: it.className.slice(0, 127), sku: l.id.slice(0, 127), quantity: String(l.chargeQty), category: "DIGITAL_GOODS", unit_amount: { currency_code: "USD", value: ppMoney(it.amount) } });
+        items.push({ name: (it.className + (it.kind === "merch" && memberMerch ? ` (${memberMerch.pct}% member reward)` : "")).slice(0, 127), sku: l.id.slice(0, 127), quantity: String(l.chargeQty), category: "DIGITAL_GOODS", unit_amount: { currency_code: "USD", value: ppMoney(unitFor(l.id)) } });
       }
       if (gift && gift.topUpTotal) {
         for (const [id, t] of Object.entries(gift.topUp)) {
@@ -1381,7 +1395,7 @@ var require_create_checkout = __commonJS({
         }
       }
       const total = items.reduce((n, i) => n + ppCents(i.unit_amount.value) * Number(i.quantity), 0);
-      const expected = chargeLines.reduce((n, l) => n + CATALOG[l.id].amount * l.chargeQty, 0) + (gift && gift.topUpTotal || 0);
+      const expected = chargeLines.reduce((n, l) => n + unitFor(l.id) * l.chargeQty, 0) + (gift && gift.topUpTotal || 0);
       if (!total || total !== expected) return json(400, { error: "Nothing to pay for in this cart.", code: "paypal_total" });
       let res;
       try {
@@ -1426,6 +1440,7 @@ var require_create_checkout = __commonJS({
         createdAt: new Date().toISOString(), purchaser, intake,
         lines: lines.map((l) => ({ ...l, ...pick(CATALOG[l.id]), giftCovered: gift ? gift.cover[l.id] || 0 : 0 })),
         giftRedemption: gift ? { code: gift.code, kind: gift.kind, credits: gift.credits, value: gift.value } : null,
+        memberMerch: memberMerch || null,
         expectedAmount: total
       });
       return json(200, { paypalOrderId: res.data.id, ref });
@@ -1958,6 +1973,7 @@ var require_stripe_webhook = __commonJS({
         flags,
         ...order.intake ? { intake: order.intake } : {},
         ...order.giftRedemption ? { giftRedemption: order.giftRedemption } : {},
+        ...order.memberMerch ? { memberMerch: order.memberMerch } : {},
         createdAt: new Date((session.created || Date.now() / 1e3) * 1e3).toISOString(),
         paidAt: (/* @__PURE__ */ new Date()).toISOString(),
         confirmation: source === "pending" || source === "metadata" ? { status: "pending" } : { status: "not_sent", reason: "Not a website-cart booking (e.g. old Payment Link); Stripe's receipt was the only email." }
@@ -1970,6 +1986,7 @@ var require_stripe_webhook = __commonJS({
       } catch (err) {
         console.error("Could not save eGift codes:", err && err.message);
       }
+      await require_loyalty().afterBooking(db, booking);
       if (booking.giftRedemption) {
         try {
           await confirmHold(db, booking.giftRedemption.code, session.id, booking.giftRedemption.credits, booking.ref);
@@ -2137,12 +2154,14 @@ var require_paypal = __commonJS({
         source: "pending", confirmedVia: via, flags,
         ...pending.intake ? { intake: pending.intake } : {},
         ...pending.giftRedemption ? { giftRedemption: pending.giftRedemption } : {},
+        ...pending.memberMerch ? { memberMerch: pending.memberMerch } : {},
         createdAt: pending.createdAt, paidAt: new Date().toISOString(), confirmation: { status: "pending" }
       };
       prepareGifts(booking);
       const written = await db.setJSON(key, booking, { onlyIfNew: true });
       if (written && written.modified === false) return { duplicate: true, bookingId: id, ref: booking.ref };
       try { await createCodesForBooking(db, booking); } catch (err) { console.error("Could not save codes:", err && err.message); }
+      await require_loyalty().afterBooking(db, booking);
       if (booking.giftRedemption) {
         try { await confirmHold(db, booking.giftRedemption.code, id, booking.giftRedemption.credits, booking.ref); }
         catch (err) { booking.flags.push(`Code ${booking.giftRedemption.code} use could not be recorded: check its balance.`); await db.setJSON(key, booking); }
@@ -3249,6 +3268,95 @@ var sendGifts = __toESM(require_send_gifts());
 var giftCode = __toESM(require_gift_code());
 var paypal = __toESM(require_paypal());
 
+// cf/src/lib/loyalty.js: every 5th class booked earns a free friend pass (a one-class code) and 10% off one merch order.
+var require_loyalty = __commonJS({
+  "cf/src/lib/loyalty.js"(exports) {
+    var { store } = require_store();
+    var EVERY = 5, MERCH_PCT = 10;
+    function code8() {
+      const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = new Uint8Array(8);
+      crypto.getRandomValues(b);
+      let s = "";
+      for (let i = 0; i < 8; i++) s += A[b[i] % A.length];
+      return `SSC-${s.slice(0, 4)}-${s.slice(4)}`;
+    }
+    var lkey = (email) => "loyalty/" + String(email || "").trim().toLowerCase();
+    async function countClasses(db, email) {
+      const who = String(email || "").trim().toLowerCase();
+      let n = 0;
+      if (!who) return 0;
+      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+        const r = await db.get(b.key);
+        if (!r || r.livemode === false || r.status !== "paid" || r.source === "test") continue;
+        if (String(r.purchaser && r.purchaser.email || "").trim().toLowerCase() !== who) continue;
+        for (const it of r.items || []) if (it.kind === "class" && !it.cancelled) n += 1;
+      }
+      return n;
+    }
+    // Makes sure every reward earned so far exists (safe to call any number of times).
+    async function ensure(db, email, name) {
+      const who = String(email || "").trim().toLowerCase();
+      if (!who) return null;
+      const count = await countClasses(db, who);
+      let rec = await db.get(lkey(who)) || { email: who, rewards: [], merchUsed: [] };
+      rec.rewards = rec.rewards || []; rec.merchUsed = rec.merchUsed || [];
+      let changed = false;
+      for (let m = EVERY; m <= count; m += EVERY) {
+        if (rec.rewards.some((r) => r.milestone === m)) continue;
+        const code = code8();
+        await db.setJSON("giftcodes/" + code, {
+          code, kind: "pack", loyalty: true, credits: 1, creditValue: 3500, uses: [], holds: {}, maxPerBooking: 1, ownerEmail: null, expiring: null,
+          toName: name || "", toEmail: who, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
+          giftName: `Free friend pass (your ${m}th-class reward)`, createdAt: (/* @__PURE__ */ new Date()).toISOString()
+        }, { onlyIfNew: true });
+        rec.rewards.push({ milestone: m, code, at: (/* @__PURE__ */ new Date()).toISOString() });
+        changed = true;
+      }
+      if (changed) await db.setJSON(lkey(who), rec);
+      return { count, rec };
+    }
+    async function status(db, email, name) {
+      const e = await ensure(db, email, name);
+      if (!e) return null;
+      const { count, rec } = e;
+      const passes = [];
+      for (const r of rec.rewards) {
+        const g = await db.get("giftcodes/" + r.code);
+        const used = g ? (g.uses || []).reduce((n, u) => n + (u.n || 0), 0) : 0;
+        passes.push({ milestone: r.milestone, code: r.code, used: used >= 1 });
+      }
+      const merchLeft = Math.max(0, rec.rewards.length - rec.merchUsed.length);
+      return { every: EVERY, merchPct: MERCH_PCT, count, toNext: EVERY - count % EVERY, progress: count % EVERY, passes, merchLeft };
+    }
+    async function useMerch(db, email, ref) {
+      const who = String(email || "").trim().toLowerCase();
+      const rec = await db.get(lkey(who));
+      if (!rec) return;
+      rec.merchUsed = [...rec.merchUsed || [], { ref: ref || null, at: (/* @__PURE__ */ new Date()).toISOString() }];
+      await db.setJSON(lkey(who), rec);
+    }
+    // After a paid booking: record a merch reward that was used, and issue any new friend pass.
+    async function afterBooking(db, booking) {
+      try {
+        const email = booking && booking.purchaser && booking.purchaser.email;
+        if (!email || booking.livemode === false) return;
+        if (booking.memberMerch) await useMerch(db, email, booking.ref);
+        await ensure(db, email, booking.purchaser.name);
+      } catch (e) { console.error("Loyalty update failed:", e && e.message); }
+    }
+    exports.EVERY = EVERY; exports.MERCH_PCT = MERCH_PCT; exports.status = status; exports.ensure = ensure; exports.afterBooking = afterBooking;
+    exports.handler = async (event) => {
+      const H = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+      const db = store(event);
+      const acct = await accountForRequest(db, event);
+      if (!acct) return { statusCode: 401, headers: H, body: JSON.stringify({ error: "Please sign in." }) };
+      const st = await status(db, acct.email, acct.user && acct.user.name);
+      return { statusCode: 200, headers: H, body: JSON.stringify(st) };
+    };
+  }
+});
+var loyalty = require_loyalty();
+
 // cf/src/lib/inventory.js: merch stock on hand (what was bought) minus paid clip sales and merch preorders.
 var require_inventory = __commonJS({
   "cf/src/lib/inventory.js"(exports, module) {
@@ -3373,7 +3481,7 @@ var require_inventory = __commonJS({
           if (it.kind !== "merch") continue;
           const n = Math.max(1, +it.spots || +it.qty || 1);
           orders.push({ at: r.paidAt || r.createdAt, ref: r.ref || "", name: r.purchaser && r.purchaser.name || "", email: r.purchaser && r.purchaser.email || "", phone: r.purchaser && r.purchaser.phone || "",
-            key: it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: (it.unitAmount || 0) * n, delivery: dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
+            key: it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: Math.round((it.unitAmount || 0) * n * (r.memberMerch ? 1 - (r.memberMerch.pct || 0) / 100 : 1)), reward: !!r.memberMerch, delivery: dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
             cancelled: !!it.cancelled, test: owner });
         }
       }
@@ -3412,7 +3520,8 @@ var HANDLERS = {
   "paypal-capture": paypal.capture,
   "paypal-cancel": paypal.cancel,
   "paypal-webhook": paypal.webhook,
-  "inventory": inventory.handler
+  "inventory": inventory.handler,
+  "loyalty": loyalty.handler
 };
 function useEnv(env) {
   if (!globalThis.process) globalThis.process = { env: {} };

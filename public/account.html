@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf82">
+<link rel="stylesheet" href="css/coastal.css?v=cf83">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/account">
@@ -159,6 +159,12 @@
         <span class="acct-count-label"><strong id="acctCountWord">classes</strong> with Sea Sculpt Club<span id="acctCountNext"></span>
           <span class="acct-goal"><span class="acct-goal-bar"><i id="acctGoalFill"></i></span><span id="acctGoalText"></span></span>
         </span>
+      </div>
+
+      <div class="acct-section acct-rewards" id="acctRewardsWrap" hidden>
+        <h2>Your rewards</h2>
+        <p class="acct-hint" style="margin-top:0">Every 5th class you book, you get to <strong>bring a friend free</strong> and get <strong>10% off a merch order</strong>.</p>
+        <div id="acctRewards"></div>
       </div>
 
       <div class="acct-section">
@@ -329,10 +335,27 @@
     show("acctDash");
   }
 
+  function loadRewards() {
+    fetch("/api/loyalty", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (L) {
+      if (!L) return;
+      var dots = "";
+      for (var i = 1; i <= L.every; i++) dots += '<span class="rw-dot' + (i <= L.progress ? " on" : "") + (i === L.every ? " gift" : "") + '">' + (i === L.every ? "&#127873;" : i) + '</span>';
+      var head = '<div class="rw-progress">' + dots + '</div><p class="rw-line"><strong>' + L.progress + ' of ' + L.every + '</strong> classes toward your next reward &middot; ' + L.toNext + (L.toNext === 1 ? " more class" : " more classes") + ' to go</p>';
+      var passes = (L.passes || []).filter(function (p) { return !p.used; });
+      var out = head;
+      if (passes.length) out += passes.map(function (p) {
+        return '<div class="rw-card"><span class="rw-tag">Free friend pass</span><span class="rw-code">' + esc(p.code) + '</span><span class="rw-how">Your ' + p.milestone + 'th-class reward. Book 2 spots and enter this code at checkout to cover your friend&rsquo;s class.</span></div>';
+      }).join("");
+      if (L.merchLeft > 0) out += '<div class="rw-card"><span class="rw-tag">' + L.merchPct + '% off merch</span><span class="rw-how">Applied automatically to your next merch order when you&rsquo;re signed in' + (L.merchLeft > 1 ? " (" + L.merchLeft + " rewards ready)" : "") + '. <a href="merch.html">Shop merch &rarr;</a></span></div>';
+      var usedN = (L.passes || []).length - passes.length;
+      if (usedN) out += '<p class="acct-hint">' + usedN + (usedN === 1 ? " friend pass" : " friend passes") + ' already used.</p>';
+      $("acctRewards").innerHTML = out; $("acctRewardsWrap").hidden = false;
+    }).catch(function () {});
+  }
   function loadMe() {
     return fetch("/api/account/me", { credentials: "same-origin" }).then(function (r) {
       if (r.status === 401) { show("acctSignin"); return; }
-      return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "error"); renderDash(d); });
+      return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "error"); renderDash(d); loadRewards(); });
     }).catch(function () { show("acctSignin"); setMsg($("paneSignin").querySelector(".acct-msg"), "Couldn't load your account right now. Please try again.", true); });
   }
   function setMsg(el, text, bad) { el.textContent = text; el.className = "acct-msg" + (bad ? " is-bad" : ""); }
@@ -571,7 +594,7 @@
   </div>
 </footer>
 <script src="js/script.js?v=cf13"></script>
-<script src="js/cart.js?v=cf51" defer></script>
+<script src="js/cart.js?v=cf52" defer></script>
 <script src="js/winter.js?v=6" defer></script>
 </body>
 </html>
