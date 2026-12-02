@@ -1379,3 +1379,5 @@ html.bf-on .bf-off{display:none !important;}
 .ww-detail p{margin:0;line-height:1.6;font-size:.98rem;}
 @media(max-width:860px){.ww-details{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.ww-details{grid-template-columns:1fr;}.ww-detail{padding:18px 20px;}}
+.cl-hero-cutout img.merch-hero-mockneck{max-height:560px;width:auto;max-width:100%;margin:0 auto;display:block;}
+@media(max-width:900px){.cl-hero-cutout img.merch-hero-mockneck{max-height:380px;}}
