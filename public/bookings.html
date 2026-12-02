@@ -110,6 +110,18 @@
   .vm-tag{display:inline-block;background:#008CFF;color:#fff;border-radius:4px;padding:1px 6px;font:600 .7rem system-ui,sans-serif;}
   .pp-tag{display:inline-block;background:#FFC439;color:#003087;border-radius:4px;padding:1px 6px;font:600 .7rem system-ui,sans-serif;}
   .ship-flag{color:#12314F;background:#EAF3FB;border-radius:6px;padding:4px 8px;margin:2px 0;font-size:.85rem;}
+.roster-money{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(18,49,79,.12);}
+.roster-money .rm-k{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);}
+.roster-money .rm-v{font-size:1.25rem;font-weight:600;}
+.roster-money .rm-d,.roster-goal .rm-d{font-size:.82rem;color:var(--soft);}
+.roster-goal{margin-top:14px;padding:12px 18px 0;border-top:1px solid rgba(18,49,79,.12);}
+.roster-goal .rm-k{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);}
+.roster-goal + .roster-money{border-top:0;margin-top:8px;padding:0 18px 16px;}
+.rg-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:8px;}
+.rg-pct{font-size:1.25rem;font-weight:600;}
+.rg-pct.met{color:#2e7d4f;}
+.rg-bar{height:10px;border-radius:999px;background:rgba(18,49,79,.1);overflow:hidden;}
+.rg-bar span{display:block;height:100%;border-radius:999px;background:#12314F;transition:width .4s;}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
@@ -576,11 +588,19 @@
     var recs = data.bookings || [], today = todayET(), showPast = $("showPastRoster").checked, classes = {}, ckAll = data.checkins || {};
     recs.forEach(function (r) {
       if (r.livemode === false || r.source === "test") return;
+      // Money: split what this order paid across its items by list price (same as the Sales tab).
+      var paidOrder = r.status === "paid" && String(r.purchaser && r.purchaser.email || "").toLowerCase() !== "seasculptclub@gmail.com" ? (r.amountTotal || 0) : 0;
+      var wts = (r.items || []).map(function (x) { return Math.max(0, (x.unitAmount || 0) * (+x.spots || 1)); });
+      var wsum = wts.reduce(function (a, b) { return a + b; }, 0);
       (r.items || []).forEach(function (it, itIdx) {
         if (it.kind !== "class") return;
         var k = (it.className || "Class") + "||" + (it.date || "");
         var ckKey = String(it.catalogId || k).replace(/[\/]/g, "-");
-        var c = classes[k] = classes[k] || { name: it.className, date: it.date, dateLabel: it.dateLabel, time: it.time, location: it.location, people: [], cancelled: [], ck: ckKey };
+        var c = classes[k] = classes[k] || { name: it.className, date: it.date, dateLabel: it.dateLabel, time: it.time, location: it.location, people: [], cancelled: [], ck: ckKey, earned: 0, refunded: 0, paidSpots: 0, codeSpots: 0 };
+        var share = wsum ? Math.round(paidOrder * wts[itIdx] / wsum) : (itIdx === 0 ? paidOrder : 0);
+        var refundAmt = it.cancelled && it.cancelled.refund && it.cancelled.refund.status !== "failed" ? it.cancelled.refund.amount || 0 : 0;
+        c.earned += share; c.refunded += refundAmt;
+        if (!it.cancelled) { var cs = Math.min(+it.giftCovered || 0, +it.spots || 1); c.codeSpots += cs; if (share > 0) c.paidSpots += (+it.spots || 1) - cs; }
         var names = (it.attendees && it.attendees.length ? it.attendees : [r.purchaser.name]).slice(0, it.spots || 1);
         while (names.length < (it.spots || 1)) names.push("(guest of " + r.purchaser.name + ")");
         names.forEach(function (n, i) {
@@ -627,6 +647,13 @@
               '<td>' + (p.phone ? '<a class="ref" href="tel:' + esc(p.phone) + '">' + esc(p.phone) + '</a>' : "") + '</td><td>' + notes.join("<br>") + '</td></tr>';
           }).join("") + '</tbody></table></div>' : '<p class="note">No one signed up yet.</p>') +
         (c.cancelled.length ? '<p class="note">Cancelled: ' + esc(c.cancelled.map(function (p) { return p.name; }).join(", ")) + '</p>' : "") +
+        (function () {
+          var GOAL = 25, n = c.people.length, pct = Math.round(n / GOAL * 100);
+          return '<div class="roster-goal"><div class="rg-top"><span class="rm-k">Goal: ' + GOAL + ' people</span><span class="rg-pct' + (n >= GOAL ? " met" : "") + '">' + pct + '%' + (n >= GOAL ? " &middot; goal met! &#127881;" : "") + '</span><span class="rm-d">' + n + ' of ' + GOAL + (n < GOAL ? " &middot; " + (GOAL - n) + " to go" : "") + '</span></div>' +
+            '<div class="rg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + GOAL + '" aria-valuenow="' + n + '"><span style="width:' + Math.min(100, pct) + '%"></span></div></div>';
+        })() +
+        '<div class="roster-money"><span class="rm-k">Money earned</span><span class="rm-v">' + money(c.earned - c.refunded) + '</span>' +
+          '<span class="rm-d">' + [c.paidSpots ? c.paidSpots + (c.paidSpots === 1 ? " paid spot" : " paid spots") : "", c.refunded ? money(c.refunded) + " refunded" : "", c.codeSpots ? c.codeSpots + (c.codeSpots === 1 ? " spot" : " spots") + " paid with a code, pack or eGift (counted when it was bought)" : ""].filter(Boolean).join(" &middot; ") + '</span></div>' +
       '</section>';
     }).join("");
   }
