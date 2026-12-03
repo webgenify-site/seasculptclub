@@ -142,11 +142,11 @@
 
 <section class="login" id="loginBox">
   <h1>Bookings</h1>
-  <p style="color:var(--soft);margin:0">Enter your 4-digit PIN to view attendees.</p>
+  <p style="color:var(--soft);margin:0">Enter your 4-digit PIN or your full password.</p>
   <form id="loginForm">
-    <label for="pw" id="pwLabel">PIN</label>
-    <input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required style="letter-spacing:.5em;font-size:1.4rem;text-align:center">
-    <button type="button" id="pwSwitch" style="background:none;border:0;padding:4px 0;color:var(--soft);font-size:.85rem;text-decoration:underline;cursor:pointer">Use full password instead</button>
+    <label for="pw" id="pwLabel">PIN or password</label>
+    <input id="pw" name="password" type="password" inputmode="numeric" autocomplete="current-password" required style="letter-spacing:.3em;font-size:1.3rem;text-align:center">
+    <button type="button" id="pwSwitch" style="background:none;border:0;padding:4px 0;color:var(--soft);font-size:.85rem;text-decoration:underline;cursor:pointer">Typing a password? Show letter keyboard</button>
     <button class="btn fill" type="submit" style="width:100%">View bookings</button>
     <p class="err" id="loginErr" role="alert"></p>
   </form>
@@ -819,21 +819,27 @@
     try { sessionStorage.removeItem(PW_KEY); } catch (e) {}
     data = { bookings: null, recovered: null, forms: null };
     $("app").hidden = true; $("logout").hidden = true; $("loginBox").hidden = false;
-    $("loginErr").textContent = message || ""; $("pw").value = ""; $("pw").focus();
+    $("loginErr").textContent = message || ""; $("pw").value = ""; typedKeys = 0; $("pw").focus();
   }
 
+  // One box takes either the PIN or the full password (no length limit, so a saved password is never cut short).
   $("pwSwitch").addEventListener("click", function () {
-    var f = $("pw"), toPw = f.getAttribute("inputmode") === "numeric";
-    if (toPw) { f.removeAttribute("inputmode"); f.removeAttribute("pattern"); f.removeAttribute("maxlength"); f.setAttribute("autocomplete", "current-password"); f.style.cssText = ""; }
-    else { f.setAttribute("inputmode", "numeric"); f.setAttribute("pattern", "[0-9]*"); f.setAttribute("maxlength", "4"); f.setAttribute("autocomplete", "off"); f.style.cssText = "letter-spacing:.5em;font-size:1.4rem;text-align:center"; }
-    $("pwLabel").textContent = toPw ? "Password" : "PIN";
-    this.textContent = toPw ? "Use PIN instead" : "Use full password instead";
-    f.value = ""; f.focus();
+    var f = $("pw"), toLetters = f.getAttribute("inputmode") === "numeric";
+    if (toLetters) f.removeAttribute("inputmode"); else f.setAttribute("inputmode", "numeric");
+    this.textContent = toLetters ? "Entering your PIN? Show number keypad" : "Typing a password? Show letter keyboard";
+    f.focus();
   });
-  $("pw").addEventListener("input", function () { if (this.getAttribute("inputmode") === "numeric" && /^\d{4}$/.test(this.value)) $("loginForm").requestSubmit(); });
+  var typedKeys = 0;
+  $("pw").addEventListener("keydown", function () { typedKeys++; });
+  // Auto-submit only when 4 digits were typed by hand (not when a password manager fills the box).
+  $("pw").addEventListener("input", function (e) {
+    if (/^\d{4}$/.test(this.value) && typedKeys >= 4 && e.inputType && e.inputType.indexOf("insertText") === 0) $("loginForm").requestSubmit();
+  });
   $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    try { sessionStorage.setItem(PW_KEY, $("pw").value); } catch (err) {}
+    var entered = $("pw").value.trim();
+    if (!entered) return;
+    try { sessionStorage.setItem(PW_KEY, entered); } catch (err) {}
     $("loginErr").textContent = "";
     call({ view: "bookings" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
