@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf84">
+<link rel="stylesheet" href="css/coastal.css?v=cf85">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/classes">
@@ -103,23 +103,13 @@
       <img class="w w-s-tree" src="assets/win-tree.webp" alt="">
       <img class="w w-s-ball sway-b" src="assets/win-ball-glass.webp" alt="">
     </div>
-    <div class="cl-wrap cl-kinds" aria-label="Classes vs. events">
-      <div class="cl-kind">
-        <span class="cl-kind-tag">Class &middot; 45 min</span>
-        <h3>Sea Sculpt Class</h3>
-        <p>Our signature 45-minute mat Pilates sculpt class. Just you, your mat and a great workout. No extras or goodie bags.</p>
-      </div>
-      <div class="cl-kind cl-kind-event">
-        <span class="cl-kind-tag">Event &middot; 2 hours</span>
-        <h3>Premium Event</h3>
-        <p>A Pilates class followed by a social hour, with festive decor, goodie bags and sometimes a DJ. Our big seasonal celebrations.</p>
-      </div>
-      <p class="cl-kind-note">All classes and events are bring your own mat.</p>
-    </div>
     <div class="cl-wrap cl-schedule-grid">
       <div>
         <h2>Upcoming Classes</h2>
         <p class="cl-schedule-sub">Pick a date and add it to your cart.</p>
+        <p class="cl-type-key"><span class="cl-type">Class</span> 45-minute Pilates sculpt</p>
+        <p class="cl-type-key"><span class="cl-type cl-type-event">Event</span> 2-hour party: Pilates, then a social hour, with decor and goodie bags</p>
+        <p class="cl-type-key cl-type-mat">All classes and events are bring your own mat.</p>
       </div>
       <div>
       <ol class="cl-dates">
@@ -155,22 +145,22 @@
         </li>
         <li data-date="2026-12-05">
           <time datetime="2026-12-05"><span>Dec</span>5</time>
-          <div><strong>Santa Sculpt: A Christmas Party</strong><span>12:00&ndash;2:00 PM &middot; Tim McLoone&rsquo;s Supper Club, Asbury Park &middot; $45 <span data-date="2026-11-21">&middot; Early bird $40 with code SANTA5 until Nov 21</span></span></div>
+          <div><span class="cl-type cl-type-event">Event</span><strong>Santa Sculpt: A Christmas Party</strong><span>12:00&ndash;2:00 PM &middot; Tim McLoone&rsquo;s Supper Club, Asbury Park &middot; $45 <span data-date="2026-11-21">&middot; Early bird $40 with code SANTA5 until Nov 21</span></span></div>
           <button type="button" class="cl-link" data-add="santa-dec5">Add to Cart</button>
         </li>
         <li data-date="2026-12-12">
           <time datetime="2026-12-12"><span>Dec</span>12</time>
-          <div><strong>Pinkmas: Ocean View Pilates</strong><span>10:00 AM &middot; Wave Resort, Long Branch &middot; $35 &middot; Wear pink</span></div>
+          <div><span class="cl-type">Class</span><strong>Pinkmas: Ocean View Pilates</strong><span>10:00 AM &middot; Wave Resort, Long Branch &middot; $35 &middot; Wear pink</span></div>
           <button type="button" class="cl-link" data-add="wave-dec12">Add to Cart</button>
         </li>
         <li data-date="2026-12-16">
           <time datetime="2026-12-16"><span>Dec</span>16</time>
-          <div><strong>Holiday Spritz &amp; Sculpt: Sculpt &amp; Socialize</strong><span>6:00&ndash;8:00 PM &middot; <a href="https://www.pizzaporta.com/asbury-park" target="_blank" rel="noopener">Porta</a>, Asbury Park &middot; $45 &middot; 45-minute Pilates class, then an hour of mingling with DJ Mateus and discounted spritz. &middot; Wear light blue</span></div>
+          <div><span class="cl-type cl-type-event">Event</span><strong>Holiday Spritz &amp; Sculpt</strong><span>6:00&ndash;8:00 PM &middot; <a href="https://www.pizzaporta.com/asbury-park" target="_blank" rel="noopener">Porta</a>, Asbury Park &middot; $45 &middot; Pilates, then a social hour with a DJ and discounted spritz &middot; Wear light blue</span></div>
           <button type="button" class="cl-link" data-add="porta-dec16">Add to Cart</button>
         </li>
         <li data-date="2027-01-02">
           <time datetime="2027-01-02"><span>Jan</span>2</time>
-          <div><strong>New Year&rsquo;s Party: Sweat Into the New Year</strong><span>10:00 AM&ndash;12:00 PM &middot; Wave Resort, Long Branch &middot; $45 &middot; Free goodie bag, local vendors &middot; Wear black &amp; sparkles</span></div>
+          <div><span class="cl-type cl-type-event">Event</span><strong>New Year&rsquo;s Pilates Party</strong><span>10:00 AM&ndash;12:00 PM &middot; Wave Resort, Long Branch &middot; $45 &middot; Free goodie bag, local vendors &middot; Wear black &amp; sparkles</span></div>
           <button type="button" class="cl-link" data-add="newyear-jan2">Add to Cart</button>
         </li>
       </ol>
@@ -304,7 +294,7 @@
             <img src="assets/flyer-santa-sculpt.jpg" alt="Santa Sculpt: A Christmas Party flyer. Saturday, December 5, 12 to 2 PM at Tim McLoone&rsquo;s Supper Club, Asbury Park, NJ. Mat Pilates sculpt, then sip and socialize with DJ Mateus. $40 early bird until Nov 21, then $45." loading="lazy">
           </button>
           <div class="cl-event-info" hidden>
-            <span class="cl-label">Holiday Event</span>
+            <span class="cl-label">Event &middot; 2 hours</span>
             <h3>Santa Sculpt: A Christmas Party</h3>
             <p class="cl-meta">Saturday, December 5 &middot; 12:00&ndash;2:00 PM<br>Tim McLoone&rsquo;s Supper Club &middot; Asbury Park, NJ</p>
             <p class="cl-desc">Celebrate the season with Sea Sculpt Club! Enjoy a 45-minute Pilates sculpt workout, a live DJ, and time to mingle after class. All fitness levels are welcome, with modifications offered throughout.</p>
@@ -325,7 +315,7 @@
             <img src="assets/flyer-pinkmas.jpg" alt="Pinkmas Ocean View Pilates flyer: a holiday 45-minute sculpt class. Wear pink! Saturday, December 12 at 10 AM, indoors at Wave Resort, Long Branch, NJ. Bring your own mat." loading="lazy" width="1200" height="1553">
           </button>
           <div class="cl-event-info" hidden>
-            <span class="cl-label">Holiday Class</span>
+            <span class="cl-label">Class &middot; 45 min</span>
             <h3>Pinkmas: Ocean View Pilates</h3>
             <p class="cl-meta">Saturday, December 12 &middot; 10:00 AM<br>Indoors at Wave Resort &middot; Long Branch, NJ</p>
             <p class="cl-desc">A holiday 45-minute sculpt class with ocean views. Wear pink!</p>
@@ -345,11 +335,10 @@
             <img src="assets/flyer-porta-spritz.jpg" alt="Holiday Spritz &amp; Sculpt flyer: Sea Sculpt Club at Porta, Asbury Park, NJ. December 16, 2026, 6 to 8 PM. 45-minute Pilates class with an extra hour of mingling. DJ Mateus." loading="lazy" width="1080" height="1350">
           </button>
           <div class="cl-event-info" hidden>
-            <span class="cl-label">Sculpt &amp; Socialize</span>
+            <span class="cl-label">Event &middot; 2 hours</span>
             <h3>Holiday Spritz &amp; Sculpt</h3>
             <p class="cl-meta">Wednesday, December 16 &middot; 6:00&ndash;8:00 PM<br><a href="https://www.pizzaporta.com/asbury-park" target="_blank" rel="noopener">Porta</a> &middot; 911 Kingsley St, Asbury Park, NJ</p>
-            <p class="cl-desc">A 45-minute Pilates class, then an extra hour of mingling with music by DJ Mateus.</p>
-            <p class="cl-desc">Enjoy discounted spritz after class. Sculpt, sip and socialize.</p>
+            <p class="cl-desc">A Pilates class, then a social hour with music by DJ Mateus and discounted spritz.</p>
             <p class="cl-desc">Wear light blue!</p>
             <p class="cl-note">$45 &middot; Bring your own mat</p>
           </div>
@@ -363,14 +352,14 @@
         </article>
 
         <article class="cl-event" id="new-year" data-date="2027-01-02" data-event="new_year_party">
-          <button type="button" class="cl-event-img" aria-label="More info about New Year&rsquo;s Party: Sweat Into the New Year">
+          <button type="button" class="cl-event-img" aria-label="More info about New Year&rsquo;s Pilates Party">
             <img src="assets/new-year-wave-group.jpg" alt="A big group of Sea Sculpt Club members posing together after class at Wave Resort, with ocean views through the windows" loading="lazy">
           </button>
           <div class="cl-event-info" hidden>
-            <span class="cl-label">New Year&rsquo;s Party</span>
-            <h3>New Year&rsquo;s Party: Sweat Into the New Year</h3>
+            <span class="cl-label">Event &middot; 2 hours</span>
+            <h3>New Year&rsquo;s Pilates Party</h3>
             <p class="cl-meta">Saturday, January 2 &middot; 10:00 AM&ndash;12:00 PM<br>Wave Resort &middot; Long Branch, NJ</p>
-            <p class="cl-desc">Sweat into the new year with us! Ring in 2027 with a Pilates party at Wave Resort.</p>
+            <p class="cl-desc">Ring in 2027 with a Pilates party at Wave Resort: a Pilates class, then a social hour.</p>
             <p class="cl-desc">Free goodie bag! Shop local vendors. Wear black &amp; sparkles.</p>
             <p class="cl-note">$45 &middot; Bring your own mat</p>
           </div>
@@ -516,7 +505,7 @@
 </footer>
 <script src="js/script.js?v=cf13"></script>
 <script src="js/dates.js?v=cf7"></script>
-<script src="js/cart.js?v=cf53" defer></script>
+<script src="js/cart.js?v=cf54" defer></script>
 <script src="js/winter.js?v=6" defer></script>
 </body>
 </html>

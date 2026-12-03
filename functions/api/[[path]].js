@@ -286,7 +286,7 @@ var require_catalog = __commonJS({
       "newyear-jan2": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
-        className: "New Year's Party: Sweat Into the New Year",
+        className: "New Year's Pilates Party",
         date: "2027-01-02",
         dateLabel: "Saturday, January 2, 2027",
         time: "10:00 AM–12:00 PM",

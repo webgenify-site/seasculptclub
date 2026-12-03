@@ -1407,3 +1407,11 @@ html.bf-on .bf-off{display:none !important;}
 .cl-kind p{margin:0;line-height:1.6;}
 .cl-kind-note{grid-column:1/-1;margin:2px 0 0;text-align:center;font-weight:500;color:#12314F;}
 @media(max-width:700px){.cl-kinds{grid-template-columns:1fr;}}
+.cl-type{display:inline-block;vertical-align:middle;margin-right:8px;font:600 .62rem/1 "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase;background:#E8F0F8;color:#12314F;border-radius:999px;padding:5px 9px;}
+.cl-type-event{background:#FFF1C9;color:#7A5B00;}
+.cl-dates .cl-type + strong{vertical-align:middle;}
+.cl-type-key{margin:10px 0 0;font-size:.92rem;color:#4A6683;line-height:1.5;}
+.cl-type-key .cl-type{margin-right:6px;}
+.cl-type-mat{font-weight:500;color:#12314F;}
+.cl-dates div span.cl-type{display:table;margin:0 0 6px;font-size:.6rem;color:#12314F;}
+.cl-dates div span.cl-type-event{color:#7A5B00;}
