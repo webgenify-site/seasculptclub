@@ -1398,3 +1398,12 @@ html.bf-on .bf-off{display:none !important;}
 .rw-code{font:600 1.05rem ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#12314F;}
 .rw-how{flex-basis:100%;font-size:.88rem;color:#4A6683;line-height:1.5;}
 .rw-how a{color:inherit;}
+.cl-kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:34px;}
+.cl-kind{background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:var(--c-radius,14px);padding:20px 22px;}
+.cl-kind-event{background:#FFFDF6;border-color:#F1E3A6;}
+.cl-kind-tag{display:inline-block;font:600 .7rem/1 "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase;background:#12314F;color:#fff;border-radius:999px;padding:6px 11px;}
+.cl-kind-event .cl-kind-tag{background:#B8962E;}
+.cl-kind h3{margin:12px 0 6px;font-size:1.35rem;}
+.cl-kind p{margin:0;line-height:1.6;}
+.cl-kind-note{grid-column:1/-1;margin:2px 0 0;text-align:center;font-weight:500;color:#12314F;}
+@media(max-width:700px){.cl-kinds{grid-template-columns:1fr;}}

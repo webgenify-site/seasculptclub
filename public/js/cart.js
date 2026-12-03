@@ -20,7 +20,7 @@
     // Not bookable online until a Stripe Price ID is added for it in the server catalog.
     "single":         { kind: "pack", name: "Single Class", detail: "45-minute Pilates Sculpt class", amount: 3500 },
     "pack-3":         { kind: "pack", name: "3-Class Pack", detail: "$28.33/class · Wave Resort classes only · No expiration", amount: 8500 },
-    "intro-bogo":     { kind: "pack", name: "BOGO 50% Off", detail: "New members · 2 classes · extra class expires in 21 days · special events: pay the difference", amount: 5000, maxQty: 1 },
+    "intro-bogo":     { kind: "pack", name: "BOGO 50% Off", detail: "New members · 2 classes · Wave Resort $35 classes only · extra class expires in 21 days", amount: 5000, maxQty: 1 },
     "merch-clip-butter": { kind: "merch", name: "Sea Sculpt Claw Clip · Butter Yellow", detail: "Pick up at class or ship ($4.99)", amount: 1800 },
     "merch-clip-blue":   { kind: "merch", name: "Sea Sculpt Claw Clip · Sea Sculpt Blue", detail: "Pick up at class or ship ($4.99)", amount: 1800 },
     "gift-1":         { kind: "gift", name: "eGift Card · 1 Class", detail: "A class for someone special", amount: 3500 },
@@ -180,7 +180,7 @@
   var promoState = null; // { code } for a Stripe promotion code such as SANTA5 (applied on the payment step)
   var F = { name: details.querySelector('input[name="name"]'), email: details.querySelector('input[name="email"]'), phone: details.querySelector('input[name="phone"]') };
 
-  // Same rule as the server: each class on a code covers one class spot. 3- and 4-class packs cover up to $39;
+  // Same rule as the server: each class on a code covers one class spot. New 3-class packs cover up to $35 (older packs $39);
   // drop-ins, eGift cards and other codes cover up to $35. Pricier events: the customer pays the difference.
   var CREDIT_VALUE = 3500;
   function coverage() {

@@ -320,9 +320,9 @@ var require_catalog = __commonJS({
       // ---- Packs and offers (class credits, scheduled later) ----
       "pack-3": {
         kind: "pack",
-        // $85 (from Dec 1, 2026)
+        // $85 (from Dec 1, 2026). Covers up to $35 per class (packs bought before Dec 3, 2026 keep $39).
         className: "3-Class Pack",
-        creditValue: 3900,
+        creditValue: 3500,
         amount: 8500,
         credits: 3,
         // buyer gets a class code worth 3 class spots; shareable, no expiration
@@ -2341,19 +2341,45 @@ var require_admin_bookings = __commonJS({
     }
     // Optional 4-digit PIN (ADMIN_PIN). Because a PIN is short, wrong PINs are also counted across everyone:
     // after PIN_MAX_FAILS wrong PINs in a day the PIN stops working for a day (the password still works).
-    var PIN_MAX_FAILS = 10;
+    var PIN_MAX_FAILS = 20;
     var PIN_WINDOW_MS = 24 * 60 * 60 * 1e3;
+    async function sha256Hex(t) {
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)));
+      return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    }
+    async function startSession(event, db) {
+      const b = new Uint8Array(32);
+      crypto.getRandomValues(b);
+      const token = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      await db.setJSON("adminsess/" + await sha256Hex(token), { createdAt: (/* @__PURE__ */ new Date()).toISOString(), exp: Date.now() + 30 * 864e5 });
+      return json(200, { token, days: 30 });
+    }
+    async function endSession(event, db) {
+      const sess = String(event.headers && (event.headers["x-admin-session"] || event.headers["X-Admin-Session"]) || "");
+      if (/^[A-Za-z0-9_-]{30,100}$/.test(sess)) await db.delete("adminsess/" + await sha256Hex(sess));
+      return json(200, { ok: true });
+    }
     async function checkAuth(event, db) {
       const expected = process.env.ADMIN_PASSWORD || "";
       const pin = String(process.env.ADMIN_PIN || "").trim();
       const pinOn = /^\d{4}$/.test(pin);
       if (expected.length < 12 && !pinOn) return json(503, { error: "The bookings page isn't set up yet: add ADMIN_PASSWORD (12+ characters) in your hosting settings." });
+      // A device that signed in before carries a 30-day session token instead of the PIN/password.
+      const sess = String(event.headers && (event.headers["x-admin-session"] || event.headers["X-Admin-Session"]) || "");
+      if (/^[A-Za-z0-9_-]{30,100}$/.test(sess)) {
+        const sRec = await db.get("adminsess/" + await sha256Hex(sess), { type: "json" });
+        if (sRec && sRec.exp > Date.now()) return null;
+      }
       const key = await clientKey(event);
       const now = Date.now();
       let rec = await db.get(key, { type: "json" }) || { count: 0, first: now };
       if (now - rec.first > WINDOW_MS) rec = { count: 0, first: now };
       if (rec.count >= MAX_FAILS) return json(429, { error: "Too many wrong tries. Try again in 15 minutes." });
       const given = event.headers && (event.headers["x-admin-password"] || event.headers["X-Admin-Password"]) || "";
+      if (!given) return json(401, { error: "Please sign in." });
+      // The page sends several requests at once, so the same wrong try only counts once (within 2 minutes).
+      const fp = (await sha256Hex("try:" + given)).slice(0, 16);
+      const sameTry = (r) => r.lastBad === fp && now - (r.lastBadAt || 0) < 12e4;
       if (/^\d{4}$/.test(given)) {
         if (!pinOn) {
           rec.count += 1;
@@ -2365,18 +2391,15 @@ var require_admin_bookings = __commonJS({
         if (now - g.first > PIN_WINDOW_MS) g = { count: 0, first: now };
         if (g.count >= PIN_MAX_FAILS) return json(429, { error: "PIN sign-in is paused for 24 hours after too many wrong PINs. Use your full password instead." });
         if (!await passwordOk(given, pin)) {
-          rec.count += 1;
-          g.count += 1;
-          await db.setJSON(key, rec);
-          await db.setJSON(gkey, g);
+          if (!sameTry(rec)) { rec.count += 1; rec.lastBad = fp; rec.lastBadAt = now; await db.setJSON(key, rec); }
+          if (!sameTry(g)) { g.count += 1; g.lastBad = fp; g.lastBadAt = now; await db.setJSON(gkey, g); }
           return json(401, { error: "Wrong PIN." });
         }
         if (rec.count) await db.delete(key);
         return null;
       }
       if (expected.length < 12 || !await passwordOk(given, expected)) {
-        rec.count += 1;
-        await db.setJSON(key, rec);
+        if (!sameTry(rec)) { rec.count += 1; rec.lastBad = fp; rec.lastBadAt = now; await db.setJSON(key, rec); }
         return json(401, { error: "Wrong password." });
       }
       if (rec.count) await db.delete(key);
@@ -2549,11 +2572,14 @@ var require_admin_bookings = __commonJS({
       const isCheckin = event.httpMethod === "POST" && q.action === "checkin";
       const isStar = event.httpMethod === "POST" && q.action === "star";
       const isPos = event.httpMethod === "POST" && q.action === "pos-checkout";
-      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar && !isPos) return json(405, { error: "Method not allowed" });
+      const isSession = event.httpMethod === "POST" && (q.action === "session" || q.action === "end-session");
+      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar && !isPos && !isSession) return json(405, { error: "Method not allowed" });
       const db = store(event);
+      if (isSession && q.action === "end-session") return endSession(event, db);
       if (q.view === "summary" || q.view === "catalog") return salesSummary(event, db);
       const denied = await checkAuth(event, db);
       if (denied) return denied;
+      if (isSession) return startSession(event, db);
       if (isImport) return importFromNetlify(event, db);
       if (isOutside) return q.action === "add-booking" ? addOutsideBooking(event, db) : removeOutsideBooking(event, db);
       if (isCheckin) return saveCheckin(event, db);

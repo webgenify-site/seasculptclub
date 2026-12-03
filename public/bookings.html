@@ -244,10 +244,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var money = function (c) { return c == null ? "" : (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var SESS_KEY = "sscAdminSession";
   function pw() { try { return sessionStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; } }
+  function sess() { try { return localStorage.getItem(SESS_KEY) || ""; } catch (e) { return ""; } }
+  function authHeaders(extra) { var h = { "x-admin-password": pw(), "x-admin-session": sess() }; for (var k in extra || {}) h[k] = extra[k]; return h; }
+  // After a successful sign-in, this device stays signed in for 30 days (no PIN needed each time).
+  function rememberDevice() {
+    if (sess()) return;
+    fetch(API + "?action=session", { method: "POST", headers: authHeaders(), cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.token) { try { localStorage.setItem(SESS_KEY, d.token); } catch (e) {} }
+    }).catch(function () {});
+  }
 
   function call(params) {
-    return fetch(API + "?" + new URLSearchParams(params), { headers: { "x-admin-password": pw() }, cache: "no-store" });
+    return fetch(API + "?" + new URLSearchParams(params), { headers: authHeaders(), cache: "no-store" });
   }
   function loadExtras(force) {
     var soft = function (k) { return function (e) { if (e.message === "auth") throw e; data[k] = {}; }; };
@@ -527,7 +537,7 @@
   function posStart() {
     var items = Object.keys(posCart).map(function (id) { return { id: id, qty: posCart[id].qty }; });
     $("posGo").disabled = true; $("posGo").textContent = "Starting checkout…"; $("appErr").textContent = "";
-    fetch(API + "?action=pos-checkout", { method: "POST", headers: { "x-admin-password": pw(), "Content-Type": "application/json" }, body: JSON.stringify({ items: items, email: ($("posEmail").value || "").trim() }) })
+    fetch(API + "?action=pos-checkout", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ items: items, email: ($("posEmail").value || "").trim() }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout("Wrong PIN or password."); throw new Error("auth"); } if (!r.ok) throw new Error(d.error || "Couldn't start checkout."); return d; }); })
       .then(function (d) { posSale = { url: d.url, session: d.sessionId, ref: d.ref, total: d.total, lines: JSON.parse(JSON.stringify(posCart)), paid: false }; renderPosSale(); posPoll(); })
       .catch(function (e) { if (e.message !== "auth") { $("appErr").textContent = e.message; renderPos(); } });
@@ -904,7 +914,7 @@
       : v === "members"
       ? "Everyone with a Sea Sculpt Club account, plus customers who booked as guests. Passwords are never shown or stored in readable form."
       : v === "giftcards"
-      ? "Every eGift code and BOGO class code sold on the website. Each credit covers one class spot worth up to $39 for class packs, or $35 for drop-ins, eGift cards and other codes (customers pay the difference for elevated events); leftover credits stay on the code."
+      ? "Every eGift code and BOGO class code sold on the website. Each credit covers one class spot worth up to $35 (class packs bought before Dec 3 cover up to $39) (customers pay the difference for elevated events); leftover credits stay on the code."
       : v === "pos"
       ? "Ring up merch at class: tap what they're buying, then show them the QR code. They pay on their own phone (Apple Pay, Google Pay or card) and get an emailed receipt. Stock and the Merch tab update automatically."
       : v === "waitlist"
@@ -932,8 +942,9 @@
   }
 
   function showApp() { $("loginBox").hidden = true; $("app").hidden = false; $("logout").hidden = false; switchView("rosters"); }
-  function logout(message) {
+  function logout(message, signOutDevice) {
     try { sessionStorage.removeItem(PW_KEY); } catch (e) {}
+    if (signOutDevice || message) { var t = sess(); if (t && signOutDevice) fetch(API + "?action=end-session", { method: "POST", headers: { "x-admin-session": t } }).catch(function () {}); try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
     data = { bookings: null, recovered: null, forms: null };
     $("app").hidden = true; $("logout").hidden = true; $("loginBox").hidden = false;
     $("loginErr").textContent = message || ""; $("pw").value = ""; typedKeys = 0; $("pw").focus();
@@ -961,11 +972,11 @@
     call({ view: "bookings" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (!r.ok) { logout(d.error || "Couldn't sign in."); return; }
-        data.bookings = d.records || []; showApp();
+        data.bookings = d.records || []; showApp(); rememberDevice();
       });
-    }).catch(function () { logout("Couldn't reach the server."); });
+    }).catch(function () { $("loginErr").textContent = "Couldn't reach the server. Check your connection and try again."; });
   });
-  $("logout").addEventListener("click", function () { logout(); });
+  $("logout").addEventListener("click", function () { logout("", true); });
   $("refresh").addEventListener("click", function () { load(view, true).then(render).catch(function (e) { if (e.message !== "auth") $("appErr").textContent = e.message; }); });
   $("csv").addEventListener("click", downloadCsv);
   $("classFilter").addEventListener("change", render);
@@ -974,7 +985,7 @@
   $("showPastRoster").addEventListener("change", render);
   // ---------- Add / remove outside bookings ----------
   function postAdmin(action, body) {
-    return fetch(API + "?action=" + action, { method: "POST", headers: { "x-admin-password": pw(), "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    return fetch(API + "?action=" + action, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout("Wrong PIN or password."); throw new Error("auth"); } if (!r.ok) throw new Error(d.error || "Something went wrong."); return d; }); });
   }
   var classList = null;
@@ -1047,7 +1058,8 @@
   $("memberSearch").addEventListener("input", render);
   document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
 
-  if (pw()) { call({ view: "bookings" }).then(function (r) { return r.json().then(function (d) { if (r.ok) { data.bookings = d.records; showApp(); } else logout(); }); }).catch(function () { logout(); }); }
+  // Signed in on this device before (or this tab)? Go straight in.
+  if (pw() || sess()) { call({ view: "bookings" }).then(function (r) { return r.json().then(function (d) { if (r.ok) { data.bookings = d.records; showApp(); rememberDevice(); } else logout(r.status === 401 ? "" : (d.error || ""), r.status === 401); }); }).catch(function () { $("loginErr").textContent = "Couldn't reach the server. Check your connection, then refresh."; }); }
 })();
 </script>
 </body>
