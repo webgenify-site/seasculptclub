@@ -110,6 +110,37 @@
   .vm-tag{display:inline-block;background:#008CFF;color:#fff;border-radius:4px;padding:1px 6px;font:600 .7rem system-ui,sans-serif;}
   .pp-tag{display:inline-block;background:#FFC439;color:#003087;border-radius:4px;padding:1px 6px;font:600 .7rem system-ui,sans-serif;}
   .ship-flag{color:#12314F;background:#EAF3FB;border-radius:6px;padding:4px 8px;margin:2px 0;font-size:.85rem;}
+.pos-wrap{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;}
+@media(max-width:860px){.pos-wrap{grid-template-columns:1fr;}.pos-cart{position:sticky;top:auto;bottom:0;z-index:5;box-shadow:0 -6px 24px rgba(18,49,79,.15);border-radius:14px 14px 0 0;}.pos-cart .pos-email{margin-bottom:8px;}}
+.pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+.pos-item{display:flex;gap:12px;background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:14px;padding:10px;}
+.pos-item img{width:84px;height:84px;object-fit:contain;border-radius:10px;background:#f7f7f5;flex:none;}
+.pos-name{font-weight:600;}
+.pos-price{color:var(--soft);margin:2px 0 8px;}
+.pos-btns{display:flex;flex-wrap:wrap;gap:6px;}
+.pos-add{min-width:52px;min-height:48px;border:1.5px solid #12314F;background:#fff;color:#12314F;border-radius:10px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font:inherit;}
+.pos-add small{font-size:.66rem;color:var(--soft);}
+.pos-add:active{background:#12314F;color:#fff;}
+.pos-add[disabled]{opacity:.35;cursor:not-allowed;border-style:dashed;}
+.pos-cart{position:sticky;top:12px;background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:14px;padding:16px;}
+.pos-cart h2{margin:0 0 8px;font-size:1.1rem;}
+.pos-cart ul{list-style:none;margin:0;padding:0;}
+.pos-cart li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(18,49,79,.08);}
+.pos-rm{border:0;background:none;font-size:1.1rem;cursor:pointer;color:var(--soft);}
+.pos-total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0;font-size:1.1rem;}
+.pos-total strong{font-size:1.5rem;}
+.pos-email{display:block;font-size:.8rem;color:var(--soft);margin-bottom:12px;}
+.pos-email input{width:100%;margin-top:4px;}
+.pos-go{width:100%;min-height:52px;font-size:1rem;}
+.pos-clear{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;margin-top:8px;font:inherit;font-size:.85rem;}
+.pos-sale{max-width:460px;margin:0 auto;text-align:center;background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:16px;padding:22px 18px;}
+.pos-sale h2{margin:0 0 4px;}
+.pos-qr{margin:14px auto;max-width:340px;background:#fff;padding:8px;border-radius:12px;}
+.pos-qr svg{width:100%;height:auto;display:block;}
+.pos-wait{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--soft);}
+.pos-dot{width:10px;height:10px;border-radius:50%;background:#E9C64A;animation:posPulse 1s infinite alternate;}
+@keyframes posPulse{to{opacity:.25;}}
+.pos-paid{width:76px;height:76px;border-radius:50%;background:#2e7d4f;color:#fff;font-size:2.4rem;display:grid;place-items:center;margin:0 auto 10px;}
 .roster-money{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(18,49,79,.12);}
 .roster-money .rm-k{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);}
 .roster-money .rm-v{font-size:1.25rem;font-weight:600;}
@@ -133,6 +164,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sea Sculpt Club — Themed experiences, beach at sunset">
 <meta name="twitter:card" content="summary_large_image">
+<script src="js/qrcode.js" defer></script>
 </head>
 <body>
 <header>
@@ -161,6 +193,7 @@
     <button role="tab" data-view="noshows" aria-selected="false">No-shows</button>
     <button role="tab" data-view="recovered" aria-selected="false">Past payments (before booking records)</button>
     <button role="tab" data-view="giftcards" aria-selected="false">eGift &amp; class codes</button>
+    <button role="tab" data-view="pos" aria-selected="false">Sell in person</button>
     <button role="tab" data-view="waitlist" aria-selected="false">Merch</button>
     <button role="tab" data-view="forms" aria-selected="false">Form messages</button>
   </div>
@@ -220,6 +253,7 @@
     if (v === "rosters") return load("bookings", force).then(function () { return loadExtras(force); });
     if (v === "sales") return load("bookings", force);
     if (v === "waitlist") return load("merch", force);
+    if (v === "pos") return fetch("/api/inventory?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { data.pos = d; return d; });
     if (v === "noshows") return load("bookings", force).then(function () { return loadExtras(force); });
     if (v === "members" && !arguments[2]) return load("members", force, true).then(function () { return load("bookings").then(function () { return loadExtras(force); }); });
     if (data[v] && !force) return Promise.resolve(data[v]);
@@ -449,6 +483,69 @@
       var f = r.fields || {}, product = f.preorder || PREORDER_SLUGS[f.interest];
       return product ? { at: r.createdAt, name: f.name || "", email: f.email || "", phone: f.phone || "", product: product, size: f.size || "", qty: Math.max(1, parseInt(f.quantity, 10) || 1), restock: f.restock === "yes" } : null;
     }).filter(Boolean).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  }
+  // ---------- Sell in person ----------
+  var POS_ITEMS = [
+    { key: "mockneck", name: "Signature Mock Neck", price: 6000, sizes: ["S", "M", "L", "XL"], img: "assets/merch-mockneck-1.jpg" },
+    { key: "set-yellow", name: "Butter Yellow Set", price: 11000, sizes: ["S", "M", "L"], img: "assets/merch-set-yellow-1v2.jpg" },
+    { key: "sweatshirt-yellow", name: "Butter Yellow Sweatshirt", price: 6000, sizes: ["S", "M", "L"], img: "assets/merch-sweatshirt-yellow-1v3.jpg" },
+    { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", price: 5000, sizes: ["S", "M", "L"], img: "assets/merch-sweatpants-yellow-1v2.jpg" },
+    { key: "merch-clip-butter", id: "merch-clip-butter", name: "Butter Yellow Claw Clip", price: 1800, img: "assets/merch-clip-butter-1v2.jpg" },
+    { key: "merch-clip-blue", id: "merch-clip-blue", name: "Blue Claw Clip", price: 1800, img: "assets/merch-clip-blue-1.jpg" }
+  ];
+  var posCart = {}, posSale = null, posTimer = null;
+  function posLeft(it, z) { var p = data.pos && data.pos.products && data.pos.products[it.key]; return p ? (p.sizes[z || ""] || 0) : 0; }
+  function posId(it, z) { return it.id || ("merch-" + it.key + "-" + z); }
+  function posTotal() { var t = 0; Object.keys(posCart).forEach(function (id) { t += posCart[id].qty * posCart[id].price; }); return t; }
+  function renderPos() {
+    if (posSale) return renderPosSale();
+    var cards = POS_ITEMS.map(function (it) {
+      var btns = (it.sizes || [""]).map(function (z) {
+        var id = posId(it, z), left = posLeft(it, z), inCart = posCart[id] ? posCart[id].qty : 0;
+        var dis = left - inCart <= 0;
+        return '<button type="button" class="pos-add" data-id="' + id + '" data-name="' + esc(it.name + (z ? " (" + z + ")" : "")) + '" data-price="' + it.price + '"' + (dis ? " disabled" : "") + '>' + (z ? '<strong>' + z + '</strong>' : '<strong>Add</strong>') + '<small>' + (left <= 0 ? "Sold out" : left + " left") + '</small></button>';
+      }).join("");
+      return '<div class="pos-item"><img src="' + it.img + '" alt="" loading="lazy"><div class="pos-meta"><div class="pos-name">' + esc(it.name) + '</div><div class="pos-price">' + money(it.price) + '</div><div class="pos-btns">' + btns + '</div></div></div>';
+    }).join("");
+    var lines = Object.keys(posCart).map(function (id) { var c = posCart[id]; return '<li><span>' + (c.qty > 1 ? c.qty + " &times; " : "") + esc(c.name) + '</span><span>' + money(c.qty * c.price) + ' <button type="button" class="pos-rm" data-id="' + id + '" aria-label="Remove">&times;</button></span></li>'; }).join("");
+    var total = posTotal();
+    $("list").innerHTML = '<div class="pos-wrap"><div class="pos-grid">' + cards + '</div>' +
+      '<aside class="pos-cart"><h2>Sale</h2>' + (lines ? '<ul>' + lines + '</ul>' : '<p class="note">Tap a size to add it.</p>') +
+      '<div class="pos-total"><span>Total</span><strong>' + money(total) + '</strong></div>' +
+      '<label class="pos-email">Customer email for receipt (optional)<input type="email" id="posEmail" placeholder="They can also type it when paying" autocomplete="off"></label>' +
+      '<button type="button" class="btn btn-primary pos-go" id="posGo"' + (total ? "" : " disabled") + '>Show QR code &middot; ' + money(total) + '</button>' +
+      (lines ? '<button type="button" class="pos-clear" id="posClear">Clear sale</button>' : '') + '</aside></div>';
+    document.querySelectorAll(".pos-add").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-id"); posCart[id] = posCart[id] || { qty: 0, name: b.getAttribute("data-name"), price: +b.getAttribute("data-price") }; posCart[id].qty++; renderPos(); }); });
+    document.querySelectorAll(".pos-rm").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-id"); if (posCart[id] && --posCart[id].qty <= 0) delete posCart[id]; renderPos(); }); });
+    if ($("posClear")) $("posClear").addEventListener("click", function () { posCart = {}; renderPos(); });
+    $("posGo").addEventListener("click", posStart);
+  }
+  function posStart() {
+    var items = Object.keys(posCart).map(function (id) { return { id: id, qty: posCart[id].qty }; });
+    $("posGo").disabled = true; $("posGo").textContent = "Starting checkout…"; $("appErr").textContent = "";
+    fetch(API + "?action=pos-checkout", { method: "POST", headers: { "x-admin-password": pw(), "Content-Type": "application/json" }, body: JSON.stringify({ items: items, email: ($("posEmail").value || "").trim() }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { logout("Wrong PIN or password."); throw new Error("auth"); } if (!r.ok) throw new Error(d.error || "Couldn't start checkout."); return d; }); })
+      .then(function (d) { posSale = { url: d.url, session: d.sessionId, ref: d.ref, total: d.total, lines: JSON.parse(JSON.stringify(posCart)), paid: false }; renderPosSale(); posPoll(); })
+      .catch(function (e) { if (e.message !== "auth") { $("appErr").textContent = e.message; renderPos(); } });
+  }
+  function renderPosSale() {
+    var s = posSale, items = Object.keys(s.lines).map(function (id) { var c = s.lines[id]; return (c.qty > 1 ? c.qty + " × " : "") + c.name; }).join(", ");
+    var qr = "";
+    try { var q = window.qrcode(0, "M"); q.addData(s.url); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { qr = '<p class="note">QR code couldn’t load. Use “Open checkout on this phone”.</p>'; }
+    $("list").innerHTML = '<div class="pos-sale">' + (s.paid
+      ? '<div class="pos-paid">&#10003;</div><h2>Paid ' + money(s.amount != null ? s.amount : s.total) + '</h2><p>' + esc(items) + '</p>' + (s.name || s.email ? '<p class="note">' + esc([s.name, s.email].filter(Boolean).join(" · ")) + '</p>' : '') + '<p class="note">Stock and the Merch tab are updated. Hand them their merch!</p><button type="button" class="btn btn-primary" id="posNew">New sale</button>'
+      : '<h2>Scan to pay ' + money(s.total) + '</h2><p>' + esc(items) + '</p><div class="pos-qr">' + qr + '</div><p class="note">Have them open their phone camera and point it at the code. They can pay with Apple Pay, Google Pay or a card.</p><p class="pos-wait"><span class="pos-dot"></span> Waiting for payment&hellip;</p><p><a class="btn" href="' + esc(s.url) + '" target="_blank" rel="noopener">Open checkout on this phone</a> <button type="button" class="pos-clear" id="posCancel">Cancel sale</button></p>') + '</div>';
+    if ($("posNew")) $("posNew").addEventListener("click", function () { posSale = null; posCart = {}; load("pos", true).then(renderPos); });
+    if ($("posCancel")) $("posCancel").addEventListener("click", function () { clearTimeout(posTimer); posSale = null; renderPos(); });
+  }
+  function posPoll() {
+    clearTimeout(posTimer);
+    if (!posSale || posSale.paid || view !== "pos") return;
+    call({ view: "pos-status", session: posSale.session }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!posSale) return;
+      if (d.paid) { posSale.paid = true; posSale.amount = d.amount; posSale.name = d.name; posSale.email = d.email; renderPosSale(); return; }
+      posTimer = setTimeout(posPoll, 3000);
+    }).catch(function () { posTimer = setTimeout(posPoll, 5000); });
   }
   // Merch: stock, listings & margins, who bought / preordered what, and what was spent (all live from the site).
   function renderMerch() {
@@ -717,6 +814,7 @@
     if (view === "members") return renderMembers();
     if (view === "forms") return renderForms();
     if (view === "waitlist") return renderMerch();
+    if (view === "pos") return renderPos();
     if (view === "giftcards") return renderGiftCards();
     var records = data[view] || [];
     var showTest = $("showTest").checked, checkOnly = $("checkOnly").checked, filter = $("classFilter").value;
@@ -776,8 +874,8 @@
     view = v;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-view") === v)); });
     $("checkOnlyWrap").hidden = v !== "recovered";
-    var simple = v === "forms" || v === "waitlist" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows";
-    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "noshows" || v === "waitlist";
+    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows";
+    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "noshows" || v === "waitlist" || v === "pos";
     $("classFilter").hidden = simple; $("showTest").parentNode.hidden = simple;
     $("showPastRosterWrap").hidden = v !== "rosters"; $("addBookingBtn").hidden = v !== "rosters"; $("memberSearch").hidden = v !== "members";
     $("viewNote").textContent = v === "sales"
@@ -790,6 +888,8 @@
       ? "Everyone with a Sea Sculpt Club account, plus customers who booked as guests. Passwords are never shown or stored in readable form."
       : v === "giftcards"
       ? "Every eGift code and BOGO class code sold on the website. Each credit covers one class spot worth up to $39 for class packs, or $35 for drop-ins, eGift cards and other codes (customers pay the difference for elevated events); leftover credits stay on the code."
+      : v === "pos"
+      ? "Ring up merch at class: tap what they're buying, then show them the QR code. They pay on their own phone (Apple Pay, Google Pay or card) and get an emailed receipt. Stock and the Merch tab update automatically."
       : v === "waitlist"
       ? "Everything merch, live from the website: money spent vs. made, stock left by size, listings and margins, who bought what, and preorders (no payment yet). Your own test orders are left out."
       : v === "forms"

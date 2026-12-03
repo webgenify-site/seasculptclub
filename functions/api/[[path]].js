@@ -362,6 +362,13 @@ var require_catalog = __commonJS({
         amount: 1800,
         maxQty: 10
       },
+      // In-person sales (Sell in person screen): one entry per size so stock is tracked by size.
+      ...(() => {
+        const out = {};
+        const C = [["mockneck", "Sea Sculpt Signature Mock Neck", 6000, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 11000, ["S", "M", "L"]], ["sweatshirt-yellow", "Butter Yellow Sweatshirt", 6000, ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", 5000, ["S", "M", "L"]]];
+        for (const [k, name, amount, sizes] of C) for (const z of sizes) out[`merch-${k}-${z}`] = { kind: "merch", className: `${name} \xB7 ${z}`, amount, maxQty: 2, inPerson: true };
+        return out;
+      })(),
       "pack-6": {
         kind: "pack",
         // $199, charged inline at the catalog price (no Stripe price yet)
@@ -1974,6 +1981,7 @@ var require_stripe_webhook = __commonJS({
         ...order.intake ? { intake: order.intake } : {},
         ...order.giftRedemption ? { giftRedemption: order.giftRedemption } : {},
         ...order.memberMerch ? { memberMerch: order.memberMerch } : {},
+        ...order.inPerson ? { channel: "in-person" } : {},
         createdAt: new Date((session.created || Date.now() / 1e3) * 1e3).toISOString(),
         paidAt: (/* @__PURE__ */ new Date()).toISOString(),
         confirmation: source === "pending" || source === "metadata" ? { status: "pending" } : { status: "not_sent", reason: "Not a website-cart booking (e.g. old Payment Link); Stripe's receipt was the only email." }
@@ -2540,7 +2548,8 @@ var require_admin_bookings = __commonJS({
       const isOutside = event.httpMethod === "POST" && (q.action === "add-booking" || q.action === "remove-booking");
       const isCheckin = event.httpMethod === "POST" && q.action === "checkin";
       const isStar = event.httpMethod === "POST" && q.action === "star";
-      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar) return json(405, { error: "Method not allowed" });
+      const isPos = event.httpMethod === "POST" && q.action === "pos-checkout";
+      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar && !isPos) return json(405, { error: "Method not allowed" });
       const db = store(event);
       if (q.view === "summary" || q.view === "catalog") return salesSummary(event, db);
       const denied = await checkAuth(event, db);
@@ -2549,6 +2558,8 @@ var require_admin_bookings = __commonJS({
       if (isOutside) return q.action === "add-booking" ? addOutsideBooking(event, db) : removeOutsideBooking(event, db);
       if (isCheckin) return saveCheckin(event, db);
       if (isStar) return saveStar(event, db);
+      if (isPos) return posCheckout(event, db);
+      if (q.view === "pos-status") return posStatus(event, db);
       const view = q.view || "bookings";
       let records;
       if (view === "checkins") {
@@ -2640,6 +2651,83 @@ var require_admin_bookings = __commonJS({
         return cur;
       });
       return json(200, { ok: true, people: next.people });
+    }
+    // Sell in person: makes a Stripe checkout page for merch picked on the owner's phone. The customer scans a QR code and pays
+    // (Apple Pay / Google Pay / card) on their own phone; the sale is recorded like a website order, so stock updates.
+    async function posCheckout(event, db) {
+      const { CATALOG } = require_catalog();
+      const secret = (process.env.STRIPE_SECRET_KEY || "").trim();
+      if (!secret) return json(500, { error: "Stripe isn't set up." });
+      let body = {};
+      try { body = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { error: "Bad request." }); }
+      const lines = [];
+      for (const raw of Array.isArray(body.items) ? body.items : []) {
+        const it = CATALOG[raw && raw.id];
+        const qty = Math.max(1, Math.min(10, parseInt(raw && raw.qty, 10) || 1));
+        if (!it || it.kind !== "merch") return json(400, { error: "Unknown item." });
+        const prev = lines.find((l) => l.id === raw.id);
+        if (prev) prev.qty += qty; else lines.push({ id: raw.id, qty });
+      }
+      if (!lines.length) return json(400, { error: "Pick at least one item." });
+      const inv = require_inventory();
+      inv.reset();
+      const stock = await inv.compute(event);
+      for (const l of lines) {
+        const n = inv.left(stock, l.id, "");
+        if (n !== null && l.qty > n) return json(409, { error: n <= 0 ? `${CATALOG[l.id].className} is sold out.` : `Only ${n} ${CATALOG[l.id].className} left.` });
+      }
+      const email = String(body.email || "").trim().toLowerCase();
+      const mode = /_live_/.test(secret) ? "live" : "test";
+      const ref = "SSC-" + toHex(crypto.getRandomValues(new Uint8Array(4))).toUpperCase();
+      const site = (process.env.SITE_URL || "").replace(/\/+$/, "") || "https://" + (event.headers && event.headers.host || "seasculptclub.com");
+      const params = new URLSearchParams();
+      params.append("ui_mode", "hosted_page");
+      params.append("mode", "payment");
+      params.append("submit_type", "pay");
+      params.append("client_reference_id", ref);
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) params.append("customer_email", email);
+      lines.forEach((l, i) => {
+        params.append(`line_items[${i}][quantity]`, String(l.qty));
+        params.append(`line_items[${i}][price_data][currency]`, "usd");
+        params.append(`line_items[${i}][price_data][unit_amount]`, String(CATALOG[l.id].amount));
+        params.append(`line_items[${i}][price_data][product_data][name]`, CATALOG[l.id].className);
+      });
+      const total = lines.reduce((n, l) => n + CATALOG[l.id].amount * l.qty, 0);
+      const desc = "Sea Sculpt merch (in person): " + lines.map((l) => (l.qty > 1 ? l.qty + "× " : "") + CATALOG[l.id].className).join(", ");
+      params.append("payment_intent_data[description]", desc.slice(0, 1e3));
+      params.append("payment_intent_data[metadata][booking_ref]", ref);
+      params.append("payment_intent_data[metadata][channel]", "in-person");
+      params.append("metadata[booking_ref]", ref);
+      params.append("custom_text[submit][message]", "Thank you for supporting Sea Sculpt Club! Your receipt is emailed to you.");
+      params.append("success_url", site + "/merch.html?checkout=complete&session_id={CHECKOUT_SESSION_ID}");
+      params.append("cancel_url", site + "/merch.html");
+      let res, data;
+      try {
+        res = await fetch("https://api.stripe.com/v1/checkout/sessions", { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Stripe-Version": STRIPE_VERSION, "Content-Type": "application/x-www-form-urlencoded" }, body: params.toString() });
+        data = await res.json();
+      } catch (e) { return json(424, { error: "Couldn't reach Stripe. Check your connection and try again." }); }
+      if (!res.ok) { console.error("POS Stripe error:", data && data.error); return json(400, { error: data && data.error && data.error.message || "Stripe couldn't start checkout." }); }
+      const pick = (it) => ({ kind: it.kind, className: it.className, date: null, dateLabel: null, time: null, location: null, unitAmount: it.amount });
+      await db.setJSON(`pending/${data.id}`, {
+        ref, sessionId: data.id, livemode: mode === "live", createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        purchaser: { name: "", email, phone: "" }, intake: { delivery: { method: "in-person" } },
+        lines: lines.map((l) => ({ ...l, ...pick(CATALOG[l.id]), giftCovered: 0 })), giftRedemption: null, inPerson: true, expectedAmount: total
+      });
+      return json(200, { url: data.url, ref, sessionId: data.id, total });
+    }
+    async function posStatus(event, db) {
+      const q = event.queryStringParameters || {};
+      const id = String(q.session || "");
+      if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return json(400, { error: "Bad session." });
+      const b = await db.get(`bookings/${id}`, { type: "json" });
+      if (b && b.status === "paid") return json(200, { paid: true, name: b.purchaser && b.purchaser.name || "", email: b.purchaser && b.purchaser.email || "", amount: b.amountTotal || null });
+      const secret = (process.env.STRIPE_SECRET_KEY || "").trim();
+      try {
+        const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${id}`, { headers: { Authorization: `Bearer ${secret}`, "Stripe-Version": STRIPE_VERSION } });
+        const s = await r.json();
+        if (r.ok) return json(200, { paid: s.payment_status === "paid", status: s.status, name: s.customer_details && s.customer_details.name || "", email: s.customer_details && s.customer_details.email || "", amount: s.amount_total });
+      } catch (e) {}
+      return json(200, { paid: false });
     }
     async function addOutsideBooking(event, db) {
       let b;
@@ -3381,6 +3469,9 @@ var require_inventory = __commonJS({
       "Sea Sculpt Blue Claw Clip": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"], alias: true },
       "merch-clip-blue": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"] }
     };
+    // Size-specific ids used by in-person sales (e.g. merch-mockneck-M).
+    for (const [k, name, uses, sizes] of [["mockneck", "Sea Sculpt Signature Mock Neck", ["mockneck"], ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", ["yellow-top", "yellow-bottom"], ["S", "M", "L"]], ["sweatshirt-yellow", "Butter Yellow Sweatshirt", ["yellow-top"], ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", ["yellow-bottom"], ["S", "M", "L"]]])
+      for (const z of sizes) PRODUCTS[`merch-${k}-${z}`] = { key: k, label: name, uses, size: z, alias: true };
     var OWNER = /^(seasculptclub@gmail\.com|info@seasculptclub\.com)$/i;
     var cache = null;
     async function compute(event) {
@@ -3392,7 +3483,7 @@ var require_inventory = __commonJS({
         const p = PRODUCTS[product];
         if (!p) return;
         for (const k of p.uses) {
-          const z = Object.prototype.hasOwnProperty.call(STOCK[k].sizes, "") ? "" : String(size || "").toUpperCase();
+          const z = Object.prototype.hasOwnProperty.call(STOCK[k].sizes, "") ? "" : String(p.size || size || "").toUpperCase();
           if (!used[k][z]) used[k][z] = { sold: 0, preordered: 0, notStocked: true };
           used[k][z][field] += n;
         }
@@ -3443,7 +3534,7 @@ var require_inventory = __commonJS({
       const p = PRODUCTS[product];
       if (!p) return null;
       const pr = inv.products[p.key];
-      const z = Object.prototype.hasOwnProperty.call(pr.sizes, "") ? "" : String(size || "").toUpperCase();
+      const z = Object.prototype.hasOwnProperty.call(pr.sizes, "") ? "" : String(p.size || size || "").toUpperCase();
       return Object.prototype.hasOwnProperty.call(pr.sizes, z) ? pr.sizes[z] : 0;
     }
     function reset() { cache = null; }
@@ -3469,6 +3560,7 @@ var require_inventory = __commonJS({
       const inv = await compute(event);
       const db = store(event);
       const nameOf = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Sea Sculpt Blue Claw Clip" };
+      for (const [id, p] of Object.entries(PRODUCTS)) if (p.size) nameOf[id] = `${p.label} (${p.size})`;
       const keyOf = {};
       for (const [name, p] of Object.entries(PRODUCTS)) keyOf[name] = p.key;
       const orders = [];
@@ -3481,7 +3573,7 @@ var require_inventory = __commonJS({
           if (it.kind !== "merch") continue;
           const n = Math.max(1, +it.spots || +it.qty || 1);
           orders.push({ at: r.paidAt || r.createdAt, ref: r.ref || "", name: r.purchaser && r.purchaser.name || "", email: r.purchaser && r.purchaser.email || "", phone: r.purchaser && r.purchaser.phone || "",
-            key: it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: Math.round((it.unitAmount || 0) * n * (r.memberMerch ? 1 - (r.memberMerch.pct || 0) / 100 : 1)), reward: !!r.memberMerch, delivery: dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
+            key: (PRODUCTS[it.catalogId] && PRODUCTS[it.catalogId].key) || it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: Math.round((it.unitAmount || 0) * n * (r.memberMerch ? 1 - (r.memberMerch.pct || 0) / 100 : 1)), reward: !!r.memberMerch, delivery: r.channel === "in-person" || dl.method === "in-person" ? "Sold in person" : dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
             cancelled: !!it.cancelled, test: owner });
         }
       }
@@ -3500,6 +3592,7 @@ var require_inventory = __commonJS({
     exports.STOCK = STOCK; exports.PRODUCTS = PRODUCTS; exports.compute = compute; exports.left = left; exports.reset = reset;
     exports.handler = async (event) => {
       if (event.httpMethod !== "GET") return { statusCode: 405, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Method not allowed" }) };
+      if (q(event).t) reset();
       const inv = await compute(event);
       const pub = { updatedAt: inv.updatedAt, products: inv.products };
       return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=20" }, body: JSON.stringify(q(event).full ? inv : pub) };
