@@ -1421,3 +1421,4 @@ html.bf-on .bf-off{display:none !important;}
 @media(max-width:767px){.cl-dates .cl-book-btn{grid-column:2;justify-self:start;margin-top:6px;}}
 .cl-type-key .cl-type{background:#BBD7F2;color:#12314F;}
 .cl-type-key .cl-type-event{background:#F2D675;color:#3E2F00;}
+.cl-dates time .cl-dow{display:block;margin-top:4px;font:500 .62rem/1 "Jost",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A93AD;}
