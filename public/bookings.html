@@ -154,6 +154,7 @@
 .rg-lab{font-weight:600;min-width:120px;}
 .rm-cost{flex-basis:100%;font-size:.85rem;color:#a33;}
 .rm-keep{flex-basis:100%;font-size:1rem;}
+.rg-note{margin:8px 0 14px;}
 .rg-pct.met{color:#2e7d4f;}
 .rg-bar{height:10px;border-radius:999px;background:rgba(18,49,79,.1);overflow:hidden;}
 .rg-bar span{display:block;height:100%;border-radius:999px;background:#12314F;transition:width .4s;}
@@ -773,12 +774,13 @@
           return '<div class="roster-goal">' +
             '<div class="rg-top"><span class="rm-k">Goal: ' + GOAL_PEOPLE + ' paying people &amp; ' + money(GOAL_MONEY) + '</span>' + (met ? '<span class="rg-pct met">Goal met! &#127881;</span>' : '') + '</div>' +
             '<div class="rg-row"><span class="rg-lab">Paying people</span><span class="rg-pct' + (paying >= GOAL_PEOPLE ? " met" : "") + '">' + pPct + '%</span><span class="rm-d">' + paying + ' of ' + GOAL_PEOPLE + (paying < GOAL_PEOPLE ? " &middot; " + (GOAL_PEOPLE - paying) + " to go" : " &#10003;") + (comps ? " &middot; " + comps + (comps === 1 ? " free guest" : " free guests") + " not counted" : "") + '</span></div>' + bar(pPct) +
-            '<div class="rg-row"><span class="rg-lab">Money' + (cost ? " you keep" : "") + '</span><span class="rg-pct' + (kept >= GOAL_MONEY ? " met" : "") + '">' + mPct + '%</span><span class="rm-d">' + money(Math.max(0, kept)) + ' of ' + money(GOAL_MONEY) + (kept < GOAL_MONEY ? " &middot; " + money(GOAL_MONEY - kept) + " to go" : " &#10003;") + '</span></div>' + bar(mPct) +
+            '<div class="rg-row"><span class="rg-lab">Money' + (cost ? " you keep" : " earned") + '</span><span class="rg-pct' + (kept >= GOAL_MONEY ? " met" : "") + '">' + mPct + '%</span><span class="rm-d">' + money(Math.max(0, kept)) + ' of ' + money(GOAL_MONEY) + (kept < GOAL_MONEY ? " &middot; " + money(GOAL_MONEY - kept) + " to go" : " &#10003;") + '</span></div>' + bar(mPct) +
+            (cost ? '' : (function () { var d = [c.paidSpots ? c.paidSpots + (c.paidSpots === 1 ? " paid spot" : " paid spots") : "", c.refunded ? money(c.refunded) + " refunded" : "", c.codeSpots ? c.codeSpots + (c.codeSpots === 1 ? " spot" : " spots") + " paid with a code, pack or eGift (counted when it was bought)" : ""].filter(Boolean).join(" &middot; "); return d ? '<p class="rm-d rg-note">' + d + '</p>' : ''; })()) +
             '</div>' +
-            '<div class="roster-money"><span class="rm-k">Money earned</span><span class="rm-v">' + money(gross) + '</span>' +
+            (!cost ? '' : '<div class="roster-money"><span class="rm-k">Money earned</span><span class="rm-v">' + money(gross) + '</span>' +
               '<span class="rm-d">' + [c.paidSpots ? c.paidSpots + (c.paidSpots === 1 ? " paid spot" : " paid spots") : "", c.refunded ? money(c.refunded) + " refunded" : "", c.codeSpots ? c.codeSpots + (c.codeSpots === 1 ? " spot" : " spots") + " paid with a code, pack or eGift (counted when it was bought)" : ""].filter(Boolean).join(" &middot; ") + '</span>' +
-              (cost ? '<span class="rm-cost">&minus; ' + esc(cost.name) + ' ' + money(cost.perPerson) + ' &times; ' + n + (n === 1 ? " person" : " people") + ' = ' + money(venue) + '</span><span class="rm-keep">You keep <strong>' + money(kept) + '</strong></span>' : '') +
-            '</div>';
+              '<span class="rm-cost">&minus; ' + esc(cost.name) + ' ' + money(cost.perPerson) + ' &times; ' + n + (n === 1 ? " person" : " people") + ' = ' + money(venue) + '</span><span class="rm-keep">You keep <strong>' + money(kept) + '</strong></span>' +
+            '</div>');
         })() +
       '</section>';
     }).join("");

@@ -2580,6 +2580,7 @@ var require_admin_bookings = __commonJS({
       const denied = await checkAuth(event, db);
       if (denied) return denied;
       if (isSession) return startSession(event, db);
+      await ensureSeedGuests(db);
       if (isImport) return importFromNetlify(event, db);
       if (isOutside) return q.action === "add-booking" ? addOutsideBooking(event, db) : removeOutsideBooking(event, db);
       if (isCheckin) return saveCheckin(event, db);
@@ -2781,6 +2782,46 @@ var require_admin_bookings = __commonJS({
       };
       await db.setJSON("bookings/" + id, rec);
       return json(200, { ok: true, booking: rec });
+    }
+    // Guests the owner asked to add by hand (added once, the first time the bookings page loads; safe to repeat).
+    var SEED_GUESTS = [
+      { id: "ext_seed_santa_jena", catalogId: "santa-dec5", name: "Jena Beer", source: "Comp", note: "Free guest (friend)", day: "2026-12-03" }
+    ];
+    var seeded = false;
+    async function ensureSeedGuests(db) {
+      if (seeded) return;
+      const { CATALOG } = require_catalog();
+      for (const g of SEED_GUESTS) {
+        const cat = CATALOG[g.catalogId];
+        if (!cat) continue;
+        const rec = {
+          id: g.id, ref: "EXT-" + g.id.slice(-6).toUpperCase(), status: "paid", livemode: true,
+          provider: "outside", paymentMethod: g.source, outsideNote: g.note,
+          purchaser: { name: g.name, email: null, phone: null },
+          items: [{ catalogId: g.catalogId, kind: "class", className: cat.className, date: cat.date || null, dateLabel: cat.dateLabel || null, time: cat.time || null, location: cat.location || null, spots: 1, attendees: [g.name], unitAmount: 0 }],
+          amountTotal: 0, currency: "usd", paidAt: new Date(g.day + "T17:00:00Z").toISOString(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), addedByAdmin: true
+        };
+        try {
+          // A marker makes sure the guest is only ever added once, so removing her later on the bookings page sticks.
+          if (await db.get("seeded/" + g.id)) continue;
+          // Skip if she was already added by hand (same class, same name, allowing "Jenna").
+          const want = g.name.toLowerCase().replace(/n+/g, "n");
+          let already = false;
+          for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || r.status !== "paid") continue;
+            for (const it of r.items || []) {
+              if (it.catalogId !== g.catalogId || it.cancelled) continue;
+              const names = [r.purchaser && r.purchaser.name, ...(it.attendees || [])].filter(Boolean).map((x) => String(x).toLowerCase().trim().replace(/n+/g, "n"));
+              if (names.includes(want)) already = true;
+            }
+          }
+          const m = await db.setJSON("seeded/" + g.id, { at: (/* @__PURE__ */ new Date()).toISOString(), skipped: already }, { onlyIfNew: true });
+          if ((m && m.modified === false) || already) continue;
+          await db.setJSON("bookings/" + g.id, rec, { onlyIfNew: true });
+        } catch (e) { console.error("Seed guest failed:", e && e.message); }
+      }
+      seeded = true;
     }
     async function removeOutsideBooking(event, db) {
       let b;
