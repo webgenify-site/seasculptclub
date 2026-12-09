@@ -697,7 +697,7 @@
   function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   var CLASS_NAMES = { "wave-dec12": "Pinkmas: Ocean View Pilates", "newyear-jan2": "New Year's Pilates Party" }; // current names for renamed classes
   // Per-person venue cuts, taken out of what each class earns (cents).
-  var CLASS_COSTS = { "santa-dec5": { perPerson: 1000, name: "Tim McLoone's Supper Club" } };
+  var CLASS_COSTS = {};
   function renderRosters() {
     var hist = buildHistory();
     var recs = data.bookings || [], today = todayET(), showPast = $("showPastRoster").checked, classes = {}, ckAll = data.checkins || {};

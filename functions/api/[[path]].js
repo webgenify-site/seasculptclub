@@ -2788,6 +2788,9 @@ var require_admin_bookings = __commonJS({
       { id: "ext_seed_santa_jena", catalogId: "santa-dec5", name: "Jena Beer", source: "Comp", note: "Free guest (friend)", day: "2026-12-03" }
     ];
     var seeded = false;
+    var SEED_CANCELS = [
+      { key: "porta-dec16-alivia", catalogId: "porta-dec16", name: "alivia", note: "Removed by owner (Dec 9)" }
+    ];
     async function ensureSeedGuests(db) {
       if (seeded) return;
       const { CATALOG } = require_catalog();
@@ -2820,6 +2823,26 @@ var require_admin_bookings = __commonJS({
           if ((m && m.modified === false) || already) continue;
           await db.setJSON("bookings/" + g.id, rec, { onlyIfNew: true });
         } catch (e) { console.error("Seed guest failed:", e && e.message); }
+      }
+      // One-time removals asked for by the owner: the spot is marked cancelled (no refund), so it
+      // drops off the roster but stays on record. A marker makes each removal run only once.
+      for (const c of SEED_CANCELS) {
+        try {
+          if (await db.get("seedcancel/" + c.key)) continue;
+          const hits = [];
+          for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || r.status !== "paid") continue;
+            let changed = false;
+            for (const it of r.items || []) {
+              if (it.catalogId !== c.catalogId || it.cancelled) continue;
+              const names = [r.purchaser && r.purchaser.name, ...(it.attendees || [])].filter(Boolean).map((x) => String(x).toLowerCase());
+              if (names.some((n) => n.includes(c.name))) { it.cancelled = { at: (/* @__PURE__ */ new Date()).toISOString(), by: "owner", note: c.note }; changed = true; }
+            }
+            if (changed) { await db.setJSON(b.key, r); hits.push(b.key); }
+          }
+          await db.setJSON("seedcancel/" + c.key, { at: (/* @__PURE__ */ new Date()).toISOString(), bookings: hits });
+        } catch (e) { console.error("Seed cancel failed:", e && e.message); }
       }
       seeded = true;
     }
