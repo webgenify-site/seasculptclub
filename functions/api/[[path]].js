@@ -2573,7 +2573,8 @@ var require_admin_bookings = __commonJS({
       const isStar = event.httpMethod === "POST" && q.action === "star";
       const isPos = event.httpMethod === "POST" && q.action === "pos-checkout";
       const isSession = event.httpMethod === "POST" && (q.action === "session" || q.action === "end-session");
-      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar && !isPos && !isSession) return json(405, { error: "Method not allowed" });
+      const isIncome = event.httpMethod === "POST" && q.action === "income";
+      if (event.httpMethod !== "GET" && !isImport && !isOutside && !isCheckin && !isStar && !isPos && !isSession && !isIncome) return json(405, { error: "Method not allowed" });
       const db = store(event);
       if (isSession && q.action === "end-session") return endSession(event, db);
       if (q.view === "summary" || q.view === "catalog") return salesSummary(event, db);
@@ -2586,6 +2587,7 @@ var require_admin_bookings = __commonJS({
       if (isCheckin) return saveCheckin(event, db);
       if (isStar) return saveStar(event, db);
       if (isPos) return posCheckout(event, db);
+      if (isIncome) return saveIncome(event, db);
       if (q.view === "pos-status") return posStatus(event, db);
       const view = q.view || "bookings";
       let records;
@@ -2603,6 +2605,9 @@ var require_admin_bookings = __commonJS({
         const { CATALOG } = require_catalog();
         const list = Object.keys(CATALOG).filter((k) => CATALOG[k].kind === "class").map((k) => ({ id: k, className: CATALOG[k].className, date: CATALOG[k].date || null, dateLabel: CATALOG[k].dateLabel || null, amount: CATALOG[k].amount || 0 }));
         return json(200, { view, records: list.sort((x, y) => String(x.date || "").localeCompare(String(y.date || ""))) });
+      }
+      if (view === "income") {
+        return json(200, { view, records: await listIncome(db) });
       }
       if (view === "merch") {
         return json(200, { view, records: await require_inventory().adminView(event) });
@@ -2788,6 +2793,62 @@ var require_admin_bookings = __commonJS({
       { id: "ext_seed_santa_jena", catalogId: "santa-dec5", name: "Jena Beer", source: "Comp", note: "Free guest (friend)", day: "2026-12-03" }
     ];
     var seeded = false;
+    // Money earned outside the website (private parties, personal training, cash, etc.), entered on the Revenue tab.
+    var INCOME_KINDS = { party: "Private party", training: "Personal training", other: "Other" };
+    var SEED_INCOME = [
+      { id: "inc_seed_party1", kind: "party", description: "Private party", amount: 44000, date: "2026-12-09", status: "paid" },
+      { id: "inc_seed_party2", kind: "party", description: "Private party", amount: 20000, date: "2026-12-09", status: "paid" },
+      { id: "inc_seed_party3", kind: "party", description: "Private party (invoice sent)", amount: 44000, date: "2026-12-09", status: "pending" },
+      { id: "inc_seed_pt1", kind: "training", description: "Personal training", amount: 9000, date: "2026-12-09", status: "paid" },
+      { id: "inc_seed_other1", kind: "other", description: "Payments not recorded anywhere else", amount: 14000, date: "2026-12-09", status: "paid" }
+    ];
+    async function listIncome(db) {
+      const out = [];
+      for (const b of (await db.list({ prefix: "income/" })).blobs) { const r = await db.get(b.key, { type: "json" }); if (r) out.push(r); }
+      return out.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    }
+    function cleanIncome(e, old) {
+      const kind = INCOME_KINDS[e.kind] ? e.kind : old && old.kind || "other";
+      const amount = Math.round(Number(e.amount));
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return null;
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || "")) ? String(e.date) : old && old.date || new Date().toISOString().slice(0, 10);
+      return { kind, description: String(e.description || INCOME_KINDS[kind]).slice(0, 140), amount, date, status: e.status === "pending" ? "pending" : "paid", note: String(e.note || "").slice(0, 300) };
+    }
+    async function saveIncome(event, db) {
+      let b;
+      try { b = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { error: "Bad request." }); }
+      const now = new Date().toISOString();
+      if (b.op === "add") {
+        const v = cleanIncome(b.entry || {});
+        if (!v) return json(400, { error: "Enter an amount above $0." });
+        const id = "inc_" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((x) => x.toString(16).padStart(2, "0")).join("");
+        const rec = { id, ...v, createdAt: now, updatedAt: now };
+        await db.setJSON("income/" + id, rec);
+        return json(200, { ok: true, record: rec });
+      }
+      const id = String(b.id || "");
+      if (!/^inc_[a-z0-9_]{4,40}$/.test(id)) return json(400, { error: "Unknown entry." });
+      const old = await db.get("income/" + id, { type: "json" });
+      if (!old) return json(404, { error: "That entry no longer exists." });
+      if (b.op === "remove") { await db.delete("income/" + id); return json(200, { ok: true }); }
+      if (b.op === "update") {
+        const v = cleanIncome({ ...old, ...(b.entry || {}) }, old);
+        if (!v) return json(400, { error: "Enter an amount above $0." });
+        const rec = { ...old, ...v, updatedAt: now };
+        await db.setJSON("income/" + id, rec);
+        return json(200, { ok: true, record: rec });
+      }
+      return json(400, { error: "Unknown action." });
+    }
+    async function ensureSeedIncome(db) {
+      try {
+        if (await db.get("seededincome/v1")) return;
+        const m = await db.setJSON("seededincome/v1", { at: new Date().toISOString() }, { onlyIfNew: true });
+        if (m && m.modified === false) return;
+        const now = new Date().toISOString();
+        for (const e of SEED_INCOME) await db.setJSON("income/" + e.id, { ...e, note: "", createdAt: now, updatedAt: now }, { onlyIfNew: true });
+      } catch (e) { console.error("Seed income failed:", e && e.message); }
+    }
     var SEED_CANCELS = [
       { key: "porta-dec16-alivia", catalogId: "porta-dec16", name: "alivia", note: "Removed by owner (Dec 9)" }
     ];
@@ -2826,6 +2887,7 @@ var require_admin_bookings = __commonJS({
       }
       // One-time removals asked for by the owner: the spot is marked cancelled (no refund), so it
       // drops off the roster but stays on record. A marker makes each removal run only once.
+      await ensureSeedIncome(db);
       for (const c of SEED_CANCELS) {
         try {
           if (await db.get("seedcancel/" + c.key)) continue;

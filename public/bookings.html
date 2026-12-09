@@ -71,6 +71,14 @@
   .kpi .d.up{color:#1E6B3A;} .kpi .d.down{color:var(--warn);}
   .sales-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px;}
   @media(max-width:900px){.sales-grid{grid-template-columns:1fr;}}
+  .rev-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:8px;padding:0 18px 16px;}
+  #revErr{padding:0 18px;}
+  .rev-form label{display:grid;gap:4px;font-size:.8rem;color:var(--soft);}
+  .rev-form input,.rev-form select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);min-width:0;}
+  .rev-pend{color:#B8562E;font-weight:600;}
+  .rev-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .rev-actions button{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;}
+  .rev-actions button.danger{color:#a33;border-color:rgba(170,51,51,.35);}
   .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
   .panel h2{font-size:1.35rem;margin:0 0 2px;} .panel .sub{color:var(--soft);font-size:.85rem;margin:0 0 12px;}
   .chart{position:relative;} .chart svg{display:block;width:100%;height:220px;overflow:visible;}
@@ -193,6 +201,7 @@
   <div class="tabs" role="tablist">
     <button role="tab" data-view="rosters" aria-selected="true">Class rosters</button>
     <button role="tab" data-view="sales" aria-selected="false">Sales</button>
+    <button role="tab" data-view="revenue" aria-selected="false">Revenue</button>
     <button role="tab" data-view="bookings" aria-selected="false">Bookings</button>
     <button role="tab" data-view="members" aria-selected="false">Members</button>
     <button role="tab" data-view="noshows" aria-selected="false">No-shows</button>
@@ -267,6 +276,7 @@
   function load(v, force) {
     if (v === "rosters") return load("bookings", force).then(function () { return loadExtras(force); });
     if (v === "sales") return load("bookings", force);
+    if (v === "revenue") return load("bookings", force).then(function () { return load("income", force); }).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); });
     if (v === "waitlist") return load("merch", force);
     if (v === "pos") return fetch("/api/inventory?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { data.pos = d; return d; });
     if (v === "noshows") return load("bookings", force).then(function () { return loadExtras(force); });
@@ -319,6 +329,66 @@
     if (!r.amountTotal) return r.giftRedemption ? "Code only" : "Free";
     return "Card (Stripe)";
   }
+  // ---------- Revenue: website sales + money earned outside the website ----------
+  var REV_KINDS = { party: "Private parties", training: "Personal training", other: "Other" };
+  var REV_KIND1 = { party: "Private party", training: "Personal training", other: "Other" };
+  var revEdit = null, revConfirm = null;
+  function renderRevenue() {
+    var rows = salesRows({ hideOwn: true, past: true });
+    var site = { gross: 0, refund: 0 }, siteMonth = {};
+    rows.forEach(function (x) { site.gross += x.gross; site.refund += x.refund; var k = x.day.slice(0, 7); siteMonth[k] = (siteMonth[k] || 0) + x.gross - x.refund; });
+    var siteNet = site.gross - site.refund;
+    var inc = data.income || [], by = { party: 0, training: 0, other: 0 }, pend = 0, pendN = 0, incMonth = {};
+    inc.forEach(function (e) { if (e.status === "pending") { pend += e.amount; pendN++; return; } by[e.kind] = (by[e.kind] || 0) + e.amount; var k = String(e.date).slice(0, 7); incMonth[k] = (incMonth[k] || 0) + e.amount; });
+    var outside = by.party + by.training + by.other, total = siteNet + outside;
+    var cnt = function (k) { return inc.filter(function (e) { return e.kind === k && e.status !== "pending"; }).length; };
+    var kpi = function (k, v, d) { return '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (d ? '<div class="d">' + d + '</div>' : "") + '</div>'; };
+    var html = '<div class="kpis">' +
+      kpi("Total revenue", money(total), "all time, paid") +
+      kpi("Website sales", money(siteNet), "after " + money(site.refund) + " in refunds") +
+      kpi("Private parties", money(by.party), cnt("party") + " paid") +
+      kpi("Personal training", money(by.training), cnt("training") + " paid") +
+      kpi("Other", money(by.other), cnt("other") + " paid") +
+      kpi("Pending", '<span class="rev-pend">' + money(pend) + '</span>', pendN ? pendN + " not paid yet" : "nothing waiting") +
+      '</div>';
+    var months = Object.keys(siteMonth).concat(Object.keys(incMonth)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().reverse();
+    html += '<section class="group"><div class="group-head"><h2>By month</h2><span class="count">Paid money only</span></div><div class="scroll"><table><thead><tr><th>Month</th><th>Website sales</th><th>Added here</th><th>Total</th></tr></thead><tbody>' +
+      months.map(function (k) { var a = siteMonth[k] || 0, b = incMonth[k] || 0; return '<tr><td>' + esc(new Date(k + "-15T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric" })) + '</td><td>' + money(a) + '</td><td>' + money(b) + '</td><td><strong>' + money(a + b) + '</strong></td></tr>'; }).join("") +
+      '</tbody></table></div></section>';
+    var e0 = revEdit ? inc.filter(function (e) { return e.id === revEdit; })[0] : null;
+    html += '<section class="group" id="revAdd"><div class="group-head"><h2>' + (e0 ? "Edit entry" : "Add money earned outside the website") + '</h2></div>' +
+      '<form class="rev-form" id="revForm">' +
+      '<label>Type<select name="kind">' + Object.keys(REV_KIND1).map(function (k) { return '<option value="' + k + '"' + (e0 && e0.kind === k ? " selected" : "") + '>' + REV_KIND1[k] + '</option>'; }).join("") + '</select></label>' +
+      '<label>Description<input name="description" maxlength="140" placeholder="e.g. Bridal party, Jess" value="' + esc(e0 ? e0.description : "") + '"></label>' +
+      '<label>Amount ($)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="' + (e0 ? (e0.amount / 100).toFixed(2) : "") + '"></label>' +
+      '<label>Date<input name="date" type="date" required value="' + esc(e0 ? e0.date : todayET()) + '"></label>' +
+      '<label>Status<select name="status"><option value="paid"' + (e0 && e0.status === "pending" ? "" : " selected") + '>Paid</option><option value="pending"' + (e0 && e0.status === "pending" ? " selected" : "") + '>Pending (invoice sent)</option></select></label>' +
+      '<div class="rev-actions"><button type="submit" class="btn">' + (e0 ? "Save changes" : "+ Add") + '</button>' + (e0 ? '<button type="button" id="revCancel">Cancel</button>' : "") + '</div>' +
+      '</form><p class="err" id="revErr" role="alert"></p></section>';
+    html += '<section class="group"><div class="group-head"><h2>Money added here</h2><span class="count">' + inc.length + (inc.length === 1 ? " entry" : " entries") + '</span></div>' +
+      (inc.length ? '<div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
+      inc.map(function (e) {
+        var acts = revConfirm === e.id
+          ? '<span>Remove for good?</span> <button type="button" class="danger" data-rev-del="' + esc(e.id) + '">Yes, remove</button><button type="button" data-rev-keep="1">Keep</button>'
+          : (e.status === "pending" ? '<button type="button" data-rev-paid="' + esc(e.id) + '">Mark paid</button>' : "") + '<button type="button" data-rev-edit="' + esc(e.id) + '">Edit</button><button type="button" class="danger" data-rev-ask="' + esc(e.id) + '">Remove</button>';
+        return '<tr><td>' + esc(new Date(e.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })) + '</td><td>' + esc(REV_KIND1[e.kind] || "Other") + '</td><td>' + esc(e.description || "") + '</td><td>' + money(e.amount) + '</td><td>' + (e.status === "pending" ? '<span class="rev-pend">Pending</span>' : "Paid") + '</td><td><div class="rev-actions">' + acts + '</div></td></tr>';
+      }).join("") + '</tbody></table></div>' : '<div class="empty">Nothing added yet. Use the form above to add a private party, personal training session or other payment.</div>') + '</section>';
+    $("list").innerHTML = html;
+    var act = function (body) { $("revErr").textContent = ""; return postAdmin("income", body).then(function () { revEdit = null; revConfirm = null; return load("income", true); }).then(render).catch(function (e) { if (e.message !== "auth") $("revErr").textContent = e.message; }); };
+    $("revForm").addEventListener("submit", function (ev) {
+      ev.preventDefault(); var f = ev.target;
+      var entry = { kind: f.kind.value, description: f.description.value.trim(), amount: Math.round(parseFloat(f.amount.value) * 100), date: f.date.value, status: f.status.value };
+      if (!(entry.amount > 0)) { $("revErr").textContent = "Enter an amount above $0."; return; }
+      f.querySelector('button[type="submit"]').disabled = true;
+      act(e0 ? { op: "update", id: e0.id, entry: entry } : { op: "add", entry: entry });
+    });
+    if ($("revCancel")) $("revCancel").addEventListener("click", function () { revEdit = null; render(); });
+    $("list").querySelectorAll("[data-rev-paid]").forEach(function (b) { b.addEventListener("click", function () { b.disabled = true; act({ op: "update", id: b.getAttribute("data-rev-paid"), entry: { status: "paid" } }); }); });
+    $("list").querySelectorAll("[data-rev-edit]").forEach(function (b) { b.addEventListener("click", function () { revEdit = b.getAttribute("data-rev-edit"); revConfirm = null; render(); $("revAdd").scrollIntoView({ behavior: "smooth", block: "start" }); }); });
+    $("list").querySelectorAll("[data-rev-ask]").forEach(function (b) { b.addEventListener("click", function () { revConfirm = b.getAttribute("data-rev-ask"); render(); }); });
+    $("list").querySelectorAll("[data-rev-keep]").forEach(function (b) { b.addEventListener("click", function () { revConfirm = null; render(); }); });
+    $("list").querySelectorAll("[data-rev-del]").forEach(function (b) { b.addEventListener("click", function () { b.disabled = true; act({ op: "remove", id: b.getAttribute("data-rev-del") }); }); });
+  }
   // ---------- Sales dashboard ----------
   var salesPastLoading = false;
   function etDay(iso) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(iso)); } catch (e) { return String(iso).slice(0, 10); } }
@@ -337,9 +407,11 @@
     return { from: addDays(w.from, -days), to: addDays(w.from, -1) };
   }
   // One row per paid order, with what it paid, what was refunded, and how it split across items.
-  function salesRows() {
-    var hideOwn = $("salesHideOwn").checked, rows = [];
-    var src = (data.bookings || []).concat($("salesPast").checked && data.recovered ? data.recovered : []);
+  function salesRows(opts) {
+    opts = opts || {};
+    var hideOwn = opts.hideOwn != null ? opts.hideOwn : $("salesHideOwn").checked, rows = [];
+    var past = opts.past != null ? opts.past : $("salesPast").checked;
+    var src = (data.bookings || []).concat(past && data.recovered ? data.recovered : []);
     src.forEach(function (r) {
       if (r.livemode === false || r.status !== "paid") return;
       var email = String(r.purchaser && r.purchaser.email || "").toLowerCase();
@@ -840,6 +912,7 @@
     if (view === "rosters") return renderRosters();
     if (view === "noshows") return renderNoshows();
     if (view === "sales") return renderSales();
+    if (view === "revenue") return renderRevenue();
     if (view === "members") return renderMembers();
     if (view === "forms") return renderForms();
     if (view === "waitlist") return renderMerch();
@@ -903,11 +976,13 @@
     view = v;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-view") === v)); });
     $("checkOnlyWrap").hidden = v !== "recovered";
-    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows";
-    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "noshows" || v === "waitlist" || v === "pos";
+    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows" || v === "revenue";
+    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "revenue" || v === "noshows" || v === "waitlist" || v === "pos";
     $("classFilter").hidden = simple; $("showTest").parentNode.hidden = simple;
     $("showPastRosterWrap").hidden = v !== "rosters"; $("addBookingBtn").hidden = v !== "rosters"; $("memberSearch").hidden = v !== "members";
-    $("viewNote").textContent = v === "sales"
+    $("viewNote").textContent = v === "revenue"
+      ? "All the money coming in: website sales (card, PayPal and Venmo, after refunds, your own test purchases left out) plus money you add here for private parties, personal training and anything paid outside the website. Pending amounts aren't counted until you mark them paid."
+      : v === "sales"
       ? "Live sales from your website: card (Stripe), PayPal and Venmo, updated the moment each payment goes through. Refunds made from customers' account cancellations are subtracted. Refunds you issue by hand in Stripe or PayPal aren't included."
       : v === "rosters"
       ? "Who's coming to each class, soonest first. Names come from checkout (Me / Friend). Injury notes, photo preferences and emergency contacts come from the person who booked. ★ = repeat customer (hover to see which class this is for them). Tap the faint ☆ next to anyone to star them yourself. On class day, tap Check in or No-show."
