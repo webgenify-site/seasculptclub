@@ -564,7 +564,7 @@
       }).join("") + '</tbody></table></div></section>';
   }
   // Merch waitlist: preorder sign-ups from the Merch page (saved as form messages with a product + size).
-  var PREORDER_SLUGS = { "preorder-set-butter-yellow": "Butter Yellow Sweatsuit Set", "waitlist-set-yellow": "Butter Yellow Sweatsuit Set", "preorder-set-blue": "Sea Sculpt Blue Sweatsuit Set", "waitlist-set-blue": "Sea Sculpt Blue Sweatsuit Set", "preorder-sweatshirt-butter-yellow": "Butter Yellow Sweatshirt", "preorder-sweatshirt-blue": "Sea Sculpt Blue Sweatshirt", "preorder-sweatpants-butter-yellow": "Butter Yellow Sweatpants", "preorder-sweatpants-blue": "Sea Sculpt Blue Sweatpants", "preorder-grippy-socks": "Sea Sculpt Grippy Socks", "preorder-sea-sculpt-signature-mock-neck": "Sea Sculpt Signature Mock Neck" };
+  var PREORDER_SLUGS = { "preorder-set-butter-yellow": "Butter Yellow Sweatsuit Set", "waitlist-set-yellow": "Butter Yellow Sweatsuit Set", "preorder-set-blue": "Beachy Blue Sweatsuit Set", "waitlist-set-blue": "Beachy Blue Sweatsuit Set", "preorder-sweatshirt-butter-yellow": "Butter Yellow Sweatshirt", "preorder-sweatshirt-blue": "Beachy Blue Sweatshirt", "preorder-sweatpants-butter-yellow": "Butter Yellow Sweatpants", "preorder-sweatpants-blue": "Beachy Blue Sweatpants", "preorder-grippy-socks": "Sea Sculpt Grippy Socks", "preorder-sea-sculpt-signature-mock-neck": "Sea Sculpt Signature Mock Neck" };
   function waitlistRows() {
     return (data.forms || []).map(function (r) {
       var f = r.fields || {}, product = f.preorder || PREORDER_SLUGS[f.interest];

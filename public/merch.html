@@ -16,7 +16,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merch | Sea Sculpt Club</title>
-<meta name="description" content="Shop Sea Sculpt Club merch: custom claw clips in butter yellow and Sea Sculpt blue, $18. Pick up at class or ship for $4.99.">
+<meta name="description" content="Shop Sea Sculpt Club merch: custom claw clips in butter yellow and beachy blue, $18. Pick up at class or ship for $4.99.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/merch">
 <meta property="og:title" content="Merch | Sea Sculpt Club">
-<meta property="og:description" content="Shop Sea Sculpt Club merch: custom claw clips in butter yellow and Sea Sculpt blue, $18. Pick up at class or ship for $4.99.">
+<meta property="og:description" content="Shop Sea Sculpt Club merch: custom claw clips in butter yellow and beachy blue, $18. Pick up at class or ship for $4.99.">
 <meta property="og:image" content="https://seasculptclub.com/assets/og-home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -73,7 +73,7 @@
     <div class="cl-hero-copy">
       <span class="eyebrow">Merch</span>
       <h1>Sea Sculpt Club <span class="script">merch.</span></h1>
-      <p>Our custom Sea Sculpt claw clips are here, in butter yellow and Sea Sculpt blue. Order online and pick yours up at your next class, or have it shipped for $4.99. Our Sea Sculpt Signature Mock Neck and butter yellow sweatsuit set are coming soon. Preorder yours below.</p>
+      <p>Our custom Sea Sculpt claw clips are here, in butter yellow and beachy blue. Order online and pick yours up at your next class, or have it shipped for $4.99. Our Sea Sculpt Signature Mock Neck and butter yellow sweatsuit set are coming soon. Preorder yours below.</p>
       <div class="club-banner-signup merch-signup">
         <form class="club-banner-form" novalidate>
           <input type="hidden" name="interest" value="merch">
@@ -154,14 +154,14 @@
         </div>
       </article>
       <article class="merch-item">
-        <div class="mg" aria-roledescription="carousel" aria-label="Sea Sculpt Blue Claw Clip photos">
-          <div class="mg-track" tabindex="0"><img src="assets/merch-clip-blue-1.jpg" alt="Sea Sculpt blue claw clip with SEA SCULPT lettering in yellow and cream" width="1100" height="1100" loading="eager" draggable="false"><img src="assets/merch-clip-blue-2.jpg" alt="Holding the Sea Sculpt blue claw clip, open" width="1100" height="1100" loading="lazy" draggable="false"><img src="assets/merch-clip-blue-3.jpg" alt="Plain Sea Sculpt blue claw clip" width="1100" height="1100" loading="lazy" draggable="false"></div>
+        <div class="mg" aria-roledescription="carousel" aria-label="Beachy Blue Claw Clip photos">
+          <div class="mg-track" tabindex="0"><img src="assets/merch-clip-blue-1.jpg" alt="Beachy blue claw clip with SEA SCULPT lettering in yellow and cream" width="1100" height="1100" loading="eager" draggable="false"><img src="assets/merch-clip-blue-2.jpg" alt="Holding the Beachy blue claw clip, open" width="1100" height="1100" loading="lazy" draggable="false"><img src="assets/merch-clip-blue-3.jpg" alt="Plain Beachy blue claw clip" width="1100" height="1100" loading="lazy" draggable="false"></div>
           <button type="button" class="mg-arrow mg-prev" aria-label="Previous photo">&#8249;</button>
           <button type="button" class="mg-arrow mg-next" aria-label="Next photo">&#8250;</button>
           <div class="mg-dots"><button type="button" class="mg-dot on" aria-label="Photo 1 of 3"></button><button type="button" class="mg-dot" aria-label="Photo 2 of 3"></button><button type="button" class="mg-dot" aria-label="Photo 3 of 3"></button></div>
         </div>
         <div class="merch-info">
-          <h3>Sea Sculpt Blue Claw Clip</h3>
+          <h3>Beachy Blue Claw Clip</h3>
           <p class="merch-price">$18</p>
           <p class="merch-desc">Our custom Sea Sculpt claw clip with puffy &ldquo;SEA SCULPT&rdquo; lettering. Holds your hair in place through every class.</p>
           <p class="merch-pickup">Pick up at class &middot; or ship for $4.99</p>
@@ -279,12 +279,12 @@
 </footer>
 <script src="js/script.js?v=cf13"></script>
 <script src="js/dates.js?v=cf7"></script>
-<script src="js/cart.js?v=cf56" defer></script>
+<script src="js/cart.js?v=cf57" defer></script>
 <script src="js/winter.js?v=6" defer></script>
 <script>
 /* Live stock: when something sells out it says so, and switches to a preorder for the restock. */
 (function () {
-  var INV = null, NAMES = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Sea Sculpt Blue Claw Clip" };
+  var INV = null, NAMES = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Beachy Blue Claw Clip" };
   window.SSCIsOut = function (it) {
     if (!INV || !it) return false;
     for (var k in INV.products) { var p = INV.products[k]; if (p.name === it.product) return (p.sizes[it.size || ""] || 0) <= 0; }

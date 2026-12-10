@@ -358,7 +358,7 @@ var require_catalog = __commonJS({
       },
       "merch-clip-blue": {
         kind: "merch",
-        className: "Sea Sculpt Claw Clip \xB7 Sea Sculpt Blue",
+        className: "Sea Sculpt Claw Clip \xB7 Beachy Blue",
         amount: 1800,
         maxQty: 10
       },
@@ -3609,7 +3609,7 @@ var require_inventory = __commonJS({
       "yellow-top": { name: "Butter Yellow Sweatshirt (from the 6 sets)", sizes: { S: 2, M: 2, L: 2 } },
       "yellow-bottom": { name: "Butter Yellow Sweatpants (from the 6 sets)", sizes: { S: 2, M: 2, L: 2 } },
       "clip-butter": { name: "Butter Yellow Claw Clip", sizes: { "": 10 } },
-      "clip-blue": { name: "Sea Sculpt Blue Claw Clip", sizes: { "": 10 } }
+      "clip-blue": { name: "Beachy Blue Claw Clip", sizes: { "": 10 } }
     };
     // What each website product takes from stock.
     var PRODUCTS = {
@@ -3619,8 +3619,9 @@ var require_inventory = __commonJS({
       "Butter Yellow Sweatpants": { key: "sweatpants-yellow", uses: ["yellow-bottom"] },
       "merch-clip-butter": { key: "merch-clip-butter", label: "Butter Yellow Claw Clip", uses: ["clip-butter"] },
       "Butter Yellow Claw Clip": { key: "merch-clip-butter", label: "Butter Yellow Claw Clip", uses: ["clip-butter"], alias: true },
-      "Sea Sculpt Blue Claw Clip": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"], alias: true },
-      "merch-clip-blue": { key: "merch-clip-blue", label: "Sea Sculpt Blue Claw Clip", uses: ["clip-blue"] }
+      "Sea Sculpt Blue Claw Clip": { key: "merch-clip-blue", label: "Beachy Blue Claw Clip", uses: ["clip-blue"], alias: true },
+      "Beachy Blue Claw Clip": { key: "merch-clip-blue", label: "Beachy Blue Claw Clip", uses: ["clip-blue"], alias: true },
+      "merch-clip-blue": { key: "merch-clip-blue", label: "Beachy Blue Claw Clip", uses: ["clip-blue"] }
     };
     // Size-specific ids used by in-person sales (e.g. merch-mockneck-M).
     for (const [k, name, uses, sizes] of [["mockneck", "Sea Sculpt Signature Mock Neck", ["mockneck"], ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", ["yellow-top", "yellow-bottom"], ["S", "M", "L"]], ["sweatshirt-yellow", "Butter Yellow Sweatshirt", ["yellow-top"], ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", ["yellow-bottom"], ["S", "M", "L"]]])
@@ -3705,14 +3706,14 @@ var require_inventory = __commonJS({
       { key: "sweatshirt-yellow", product: "Butter Yellow Sweatshirt", price: 6000, cost: 2572, status: "Preorder" },
       { key: "sweatpants-yellow", product: "Butter Yellow Sweatpants", price: 5000, cost: 2572, status: "Preorder" },
       { key: "merch-clip-butter", product: "Butter Yellow Claw Clip", price: 1800, cost: 900, status: "For sale" },
-      { key: "merch-clip-blue", product: "Sea Sculpt Blue Claw Clip", price: 1800, cost: 900, status: "For sale" }
+      { key: "merch-clip-blue", product: "Beachy Blue Claw Clip", price: 1800, cost: 900, status: "For sale" }
     ];
     // Admin only (behind the bookings PIN/password): who bought and preordered what, plus costs.
     async function adminView(event) {
       reset();
       const inv = await compute(event);
       const db = store(event);
-      const nameOf = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Sea Sculpt Blue Claw Clip" };
+      const nameOf = { "merch-clip-butter": "Butter Yellow Claw Clip", "merch-clip-blue": "Beachy Blue Claw Clip" };
       for (const [id, p] of Object.entries(PRODUCTS)) if (p.size) nameOf[id] = `${p.label} (${p.size})`;
       const keyOf = {};
       for (const [name, p] of Object.entries(PRODUCTS)) keyOf[name] = p.key;
