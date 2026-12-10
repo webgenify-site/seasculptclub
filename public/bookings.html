@@ -577,8 +577,8 @@
     { key: "set-yellow", name: "Butter Yellow Set", price: 11000, sizes: ["S", "M", "L"], img: "assets/merch-set-yellow-1v2.jpg" },
     { key: "sweatshirt-yellow", name: "Butter Yellow Sweatshirt", price: 6000, sizes: ["S", "M", "L"], img: "assets/merch-sweatshirt-yellow-1v3.jpg" },
     { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", price: 5000, sizes: ["S", "M", "L"], img: "assets/merch-sweatpants-yellow-1v2.jpg" },
-    { key: "merch-clip-butter", id: "merch-clip-butter", name: "Butter Yellow Claw Clip", price: 1800, img: "assets/merch-clip-butter-1v2.jpg" },
-    { key: "merch-clip-blue", id: "merch-clip-blue", name: "Blue Claw Clip", price: 1800, img: "assets/merch-clip-blue-1.jpg" }
+    { key: "merch-clip-butter", id: "merch-clip-butter", name: "Butter Yellow Claw Clip", price: 1700, img: "assets/merch-clip-butter-1v2.jpg" },
+    { key: "merch-clip-blue", id: "merch-clip-blue", name: "Beachy Blue Claw Clip", price: 1700, img: "assets/merch-clip-blue-1.jpg" }
   ];
   var posCart = {}, posSale = null, posTimer = null;
   function posLeft(it, z) { var p = data.pos && data.pos.products && data.pos.products[it.key]; return p ? (p.sizes[z || ""] || 0) : 0; }
@@ -652,7 +652,7 @@
     var made = listings.reduce(function (n, x) { return n + x.made; }, 0);
     var preVal = listings.reduce(function (n, x) { return n + x.pre * x.l.price; }, 0);
     var st = M.stock, startUnits = function (k) { var t = 0; Object.keys(st[k].sizes).forEach(function (z) { t += st[k].sizes[z].start; }); return t; };
-    var allSells = startUnits("mockneck") * 6000 + startUnits("yellow-top") * 11000 + (startUnits("clip-butter") + startUnits("clip-blue")) * 1800;
+    var allSells = startUnits("mockneck") * 6000 + startUnits("yellow-top") * 11000 + (startUnits("clip-butter") + startUnits("clip-blue")) * 1700;
     var card = function (label, val, sub) { return '<div style="flex:1 1 170px;background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:12px;padding:14px 16px"><div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)">' + label + '</div><div style="font-size:1.6rem;margin-top:4px">' + val + '</div>' + (sub ? '<div class="notes" style="margin-top:2px">' + sub + '</div>' : '') + '</div>'; };
     var head = '<section class="group"><div class="group-head"><h2>Spent vs. made</h2><span class="count">Updated ' + esc(new Date(M.updatedAt).toLocaleString()) + '</span>' + (M.sheetUrl ? ' <a class="btn" href="' + esc(M.sheetUrl) + '" target="_blank" rel="noopener">Open merch sheet</a>' : '') + '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 4px">' +

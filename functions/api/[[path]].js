@@ -343,9 +343,9 @@ var require_catalog = __commonJS({
       },
       "merch-clip-butter": {
         kind: "merch",
-        // $18, charged inline at the catalog price; picked up at class
+        // $17, charged inline at the catalog price; picked up at class
         className: "Sea Sculpt Claw Clip \xB7 Butter Yellow",
-        amount: 1800,
+        amount: 1700,
         maxQty: 10
       },
       "shipping": {
@@ -359,7 +359,7 @@ var require_catalog = __commonJS({
       "merch-clip-blue": {
         kind: "merch",
         className: "Sea Sculpt Claw Clip \xB7 Beachy Blue",
-        amount: 1800,
+        amount: 1700,
         maxQty: 10
       },
       // In-person sales (Sell in person screen): one entry per size so stock is tracked by size.
@@ -3705,8 +3705,8 @@ var require_inventory = __commonJS({
       { key: "set-yellow", product: "Butter Yellow Sweatsuit Set", price: 11000, cost: 5143, status: "Preorder" },
       { key: "sweatshirt-yellow", product: "Butter Yellow Sweatshirt", price: 6000, cost: 2572, status: "Preorder" },
       { key: "sweatpants-yellow", product: "Butter Yellow Sweatpants", price: 5000, cost: 2572, status: "Preorder" },
-      { key: "merch-clip-butter", product: "Butter Yellow Claw Clip", price: 1800, cost: 900, status: "For sale" },
-      { key: "merch-clip-blue", product: "Beachy Blue Claw Clip", price: 1800, cost: 900, status: "For sale" }
+      { key: "merch-clip-butter", product: "Butter Yellow Claw Clip", price: 1700, cost: 900, status: "For sale" },
+      { key: "merch-clip-blue", product: "Beachy Blue Claw Clip", price: 1700, cost: 900, status: "For sale" }
     ];
     // Admin only (behind the bookings PIN/password): who bought and preordered what, plus costs.
     async function adminView(event) {

@@ -21,8 +21,8 @@
     "single":         { kind: "pack", name: "Single Class", detail: "45-minute Pilates Sculpt class", amount: 3500 },
     "pack-3":         { kind: "pack", name: "3-Class Pack", detail: "$28.33/class · Wave Resort classes only · No expiration", amount: 8500 },
     "intro-bogo":     { kind: "pack", name: "BOGO 50% Off", detail: "New members · 2 classes · Wave Resort $35 classes only · extra class expires in 21 days", amount: 5000, maxQty: 1 },
-    "merch-clip-butter": { kind: "merch", name: "Sea Sculpt Claw Clip · Butter Yellow", detail: "Pick up at class or ship ($4.99)", amount: 1800 },
-    "merch-clip-blue":   { kind: "merch", name: "Sea Sculpt Claw Clip · Beachy Blue", detail: "Pick up at class or ship ($4.99)", amount: 1800 },
+    "merch-clip-butter": { kind: "merch", name: "Sea Sculpt Claw Clip · Butter Yellow", detail: "Pick up at class or ship ($4.99)", amount: 1700 },
+    "merch-clip-blue":   { kind: "merch", name: "Sea Sculpt Claw Clip · Beachy Blue", detail: "Pick up at class or ship ($4.99)", amount: 1700 },
     "gift-1":         { kind: "gift", name: "eGift Card · 1 Class", detail: "A class for someone special", amount: 3500 },
     "gift-2":         { kind: "gift", name: "eGift Card · 2 Classes", detail: "Two classes for someone special · Plus a free class for you", amount: 5000 }
   };
@@ -36,8 +36,8 @@
     { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", amount: 5000, sizes: true },
     { key: "sweatpants-blue", name: "Beachy Blue Sweatpants", amount: 5000, sizes: true },
     { key: "mockneck", name: "Sea Sculpt Signature Mock Neck", amount: 6000, sizes: true },
-    { key: "merch-clip-butter", name: "Butter Yellow Claw Clip", amount: 1800, sizes: false },
-    { key: "merch-clip-blue", name: "Beachy Blue Claw Clip", amount: 1800, sizes: false },
+    { key: "merch-clip-butter", name: "Butter Yellow Claw Clip", amount: 1700, sizes: false },
+    { key: "merch-clip-blue", name: "Beachy Blue Claw Clip", amount: 1700, sizes: false },
     { key: "socks", name: "Sea Sculpt Grippy Socks", amount: 2200, sizes: false }
   ];
   PREORDERS.forEach(function (p) {
