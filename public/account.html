@@ -233,7 +233,7 @@
     <h2 id="cancelTitle">Cancel this class?</h2>
     <p class="acct-dlg-class" id="cancelClass"></p>
     <p class="acct-dlg-policy" id="cancelPolicy"></p>
-    <p class="acct-dlg-fine">Our <a href="/terms#cancellations" target="_blank" rel="noopener">cancellation policy</a>: cancel 12 or more hours before class for a refund. No refunds less than 12 hours before class. If weather cancels a class, you can choose a credit toward the next class or a refund.</p>
+    <p class="acct-dlg-fine">Our <a href="/terms#cancellations" target="_blank" rel="noopener">cancellation policy</a>: cancel 48 or more hours before a class for a full credit toward another class (no cash refunds). No refund or credit less than 48 hours before class. Events are non-refundable. If weather cancels a class, you can choose a credit toward the next class or a refund. Bookings made before December 10, 2026 keep the policy agreed to at checkout.</p>
     <p class="acct-msg" id="cancelMsg" role="alert"></p>
     <div class="acct-dlg-actions">
       <button type="button" class="cl-btn cl-btn-navy" id="cancelYes">Yes, cancel</button>
@@ -524,13 +524,19 @@
     if (!r) return;
     cancelTarget = r;
     $("cancelClass").textContent = r.name + (r.startsAt ? " · " + new Date(r.startsAt).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : "") + " · " + r.spots + (r.spots === 1 ? " spot" : " spots");
-    var refundable = new Date(r.startsAt) - new Date() >= 12 * 3600e3;
+    var outcome = r.outcome || (r.refundable ? "refund" : "none"), refundable = outcome === "refund";
     var pol = $("cancelPolicy");
-    pol.className = "acct-dlg-policy " + (refundable ? "is-ok" : "is-late");
-    pol.textContent = refundable
+    pol.className = "acct-dlg-policy " + (outcome === "none" ? "is-late" : "is-ok");
+    pol.textContent = outcome === "credit"
+      ? (r.coveredByCode && r.coveredByCode >= r.spots ? "You'll get your class back on your code." : "You'll get a class credit code for " + (r.spots - (r.coveredByCode || 0)) + ((r.spots - (r.coveredByCode || 0)) === 1 ? " class" : " classes") + " to use on any class (no cash refund)." + (r.coveredByCode ? " Your code class goes back on your code too." : ""))
+      : outcome === "none" && r.event && !refundable && r.outcome
+      ? "Events are non-refundable, per our cancellation policy. You can still cancel to free up your spot."
+      : outcome === "none" && r.outcome
+      ? "Sorry, this class starts in less than 48 hours, so it isn't eligible for a refund or credit. You can still cancel to free up your spot."
+      : refundable
       ? (r.coveredByCode && r.coveredByCode >= r.spots ? "You'll get your class back on your code." : r.coveredByCode ? "You'll get a refund to your card for the part you paid, and your code class back." : (r.provider === "paypal" ? "You'll get a full refund to your PayPal account. It usually shows up within a few days." : "You'll get a full refund to your card. It usually shows up in 5 to 10 business days."))
       : "Sorry, this class starts in less than 12 hours, so it isn't eligible for a refund. You can still cancel to free up your spot.";
-    $("cancelYes").textContent = refundable ? "Yes, cancel and refund" : "Cancel without refund";
+    $("cancelYes").textContent = outcome === "credit" ? "Yes, cancel for a class credit" : refundable ? "Yes, cancel and refund" : "Cancel without refund";
     $("cancelMsg").textContent = ""; $("cancelYes").disabled = false;
     dlg.showModal();
   });
@@ -594,7 +600,7 @@
   </div>
 </footer>
 <script src="js/script.js?v=cf13"></script>
-<script src="js/cart.js?v=cf55" defer></script>
+<script src="js/cart.js?v=cf56" defer></script>
 <script src="js/winter.js?v=6" defer></script>
 </body>
 </html>

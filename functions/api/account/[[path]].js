@@ -385,7 +385,9 @@ async function me(request, env, db) {
           spots: it.spots || 1, attendees: it.attendees || [], coveredByCode: it.giftCovered || 0,
           upcoming: !it.date || it.date >= today,
           startsAt: startsAt ? new Date(startsAt).toISOString() : null,
-          refundable: startsAt ? startsAt - Date.now() >= CANCEL_HOURS * 3600e3 : false,
+          refundable: cancelOutcome(b, it, startsAt) === "refund",
+          outcome: cancelOutcome(b, it, startsAt),
+          event: isEvent(it),
           cancelled: it.cancelled || null
         });
       } else {
@@ -424,7 +426,30 @@ async function me(request, env, db) {
 }
 
 // ---------- cancellations ----------
-const CANCEL_HOURS = 12;
+const CANCEL_HOURS = 12; // old policy (bookings made before Dec 10, 2026)
+// New policy (bookings from Dec 10, 2026): classes cancelled 48+ hours ahead get a class credit
+// (no cash back); later than that, nothing. Events (2-hour parties at venues) have no refunds.
+const NEW_POLICY_FROM = "2026-12-10";
+const CREDIT_HOURS = 48;
+const EVENT_IDS = new Set(["santa-dec5", "porta-dec16", "newyear-jan2", "ponies-dec12", "friendsgiving-nov21", "pumpkins-oct18", "spooky-oct30"]);
+function isEvent(it) { return EVENT_IDS.has(it.catalogId) || (it.unitAmount || 0) >= 4500; }
+function newPolicy(booking) {
+  const v = booking.intake && booking.intake.cancelPolicy && booking.intake.cancelPolicy.version;
+  if (v) return v >= NEW_POLICY_FROM;
+  return String(booking.paidAt || booking.createdAt || "").slice(0, 10) >= NEW_POLICY_FROM;
+}
+// What cancelling now gets them: "refund" (old policy), "credit", or "none".
+function cancelOutcome(booking, it, startsAt) {
+  const left = startsAt ? startsAt - Date.now() : -1;
+  if (!newPolicy(booking)) return left >= CANCEL_HOURS * 3600e3 ? "refund" : "none";
+  if (isEvent(it)) return "none";
+  return left >= CREDIT_HOURS * 3600e3 ? "credit" : "none";
+}
+function creditCode() {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(8));
+  let x = ""; for (let i = 0; i < 8; i++) x += A[b[i] % A.length];
+  return `SSC-${x.slice(0, 4)}-${x.slice(4)}`;
+}
 // "2026-12-05" + "12:00 PM" (New Jersey time) -> epoch ms
 function classStart(date, time) {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -490,9 +515,34 @@ async function cancel(request, env, db) {
   if (it.cancelled) return json(200, { ok: true, already: true, cancelled: it.cancelled });
   const startsAt = classStart(it.date, it.time);
   if (startsAt && startsAt < Date.now()) return json(400, { error: "This class has already started, so it can't be cancelled online." });
-  const refundable = !!startsAt && startsAt - Date.now() >= CANCEL_HOURS * 3600e3;
+  const outcome = cancelOutcome(booking, it, startsAt);
+  const refundable = outcome === "refund";
 
-  const result = { at: new Date().toISOString(), refundable, refund: null, codeReturned: 0, manualRefund: false };
+  const result = { at: new Date().toISOString(), refundable, outcome, refund: null, credit: null, codeReturned: 0, manualRefund: false };
+  if (outcome === "credit") {
+    // Code-paid spots go back on their code; paid spots become a new class credit code (no cash back).
+    const covered = it.giftCovered || 0;
+    const code = booking.giftRedemption && booking.giftRedemption.code;
+    if (covered && code) {
+      const ck = "giftcodes/" + code, rec = await db.get(ck);
+      if (rec) {
+        rec.uses = [...(rec.uses || []), { n: -covered, bookingId, ref: booking.ref || null, at: result.at, cancelled: true }];
+        await db.set(ck, rec);
+        result.codeReturned = covered;
+      }
+    }
+    const paidSpots = Math.max(0, (it.spots || 1) - covered);
+    if (paidSpots > 0) {
+      const value = Math.max(0, it.unitAmount || 0) || CREDIT_VALUE;
+      const c = creditCode();
+      await db.set("giftcodes/" + c, {
+        code: c, kind: "pack", cancelCredit: true, credits: paidSpots, creditValue: value, uses: [], holds: {}, maxPerBooking: paidSpots, ownerEmail: email, expiring: null,
+        toName: booking.purchaser.name || "", toEmail: email, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: booking.ref || null, purchaseBookingId: bookingId,
+        giftName: `Class credit (cancelled ${it.className || "class"})`, createdAt: result.at
+      });
+      result.credit = { code: c, credits: paidSpots, value };
+    }
+  }
   if (refundable) {
     // Classes paid with a code go back on the code.
     const covered = it.giftCovered || 0;
@@ -540,8 +590,9 @@ async function cancel(request, env, db) {
 
   it.cancelled = result;
   booking.flags = [...(booking.flags || []), `Cancelled online by the customer: ${it.className} (${it.spots || 1} ${it.spots === 1 ? "spot" : "spots"}), ` +
-    (refundable ? [result.refund && result.refund.status !== "failed" ? `refunded ${money(result.refund.amount)} to their ${result.refund.provider === "paypal" ? "PayPal" : "card"}` : "", result.manualRefund ? `REFUND ${money(result.refund.amount)} NEEDED IN ${result.refund.provider === "paypal" ? "PAYPAL" : "STRIPE"} (automatic refund failed)` : "", result.codeReturned ? `${result.codeReturned} class back on code ${booking.giftRedemption.code}` : ""].filter(Boolean).join("; ") || "nothing to refund"
-      : "less than 12 hours before class, no refund") + "."];
+    (outcome === "credit" ? [result.credit ? `${result.credit.credits} class credit${result.credit.credits === 1 ? "" : "s"} issued on code ${result.credit.code}` : "", result.codeReturned ? `${result.codeReturned} class back on code ${booking.giftRedemption.code}` : ""].filter(Boolean).join("; ") || "nothing to credit"
+      : refundable ? [result.refund && result.refund.status !== "failed" ? `refunded ${money(result.refund.amount)} to their ${result.refund.provider === "paypal" ? "PayPal" : "card"}` : "", result.manualRefund ? `REFUND ${money(result.refund.amount)} NEEDED IN ${result.refund.provider === "paypal" ? "PAYPAL" : "STRIPE"} (automatic refund failed)` : "", result.codeReturned ? `${result.codeReturned} class back on code ${booking.giftRedemption.code}` : ""].filter(Boolean).join("; ") || "nothing to refund"
+      : isEvent(it) && newPolicy(booking) ? "event, no refund" : newPolicy(booking) ? "less than 48 hours before class, no refund or credit" : "less than 12 hours before class, no refund") + "."];
   await db.set(key, booking);
 
   // Emails: the customer, and Sea Sculpt Club.
@@ -551,14 +602,16 @@ async function cancel(request, env, db) {
   if (refundable && result.refund && result.refund.status !== "failed") lines.push(result.refund.provider === "paypal" ? `${money(result.refund.amount)} is being refunded to your PayPal account. It usually shows up within a few days.` : `${money(result.refund.amount)} is being refunded to your card. It usually shows up in 5 to 10 business days.`);
   if (refundable && result.manualRefund) lines.push(`Your refund of ${money(result.refund.amount)} is on its way. We'll process it shortly and you'll see it in 5 to 10 business days.`);
   if (result.codeReturned) lines.push(`${result.codeReturned} ${result.codeReturned === 1 ? "class has" : "classes have"} been added back to your code ${booking.giftRedemption.code}.`);
-  if (!refundable) lines.push("Because it was less than 12 hours before class, this cancellation isn't eligible for a refund, per our cancellation policy.");
+  if (result.credit) lines.push(`You have a class credit for ${result.credit.credits} ${result.credit.credits === 1 ? "class" : "classes"}. Use code ${result.credit.code} at checkout for any class (it's also saved in your account).`);
+  if (outcome === "none") lines.push(isEvent(it) && newPolicy(booking) ? "Events aren't refundable, per our cancellation policy." : newPolicy(booking) ? "Because it was less than 48 hours before class, this cancellation isn't eligible for a refund or credit, per our cancellation policy." : "Because it was less than 12 hours before class, this cancellation isn't eligible for a refund, per our cancellation policy.");
   const custText = `Hi ${first},\n\nYour spot in ${it.className}${when ? " (" + when + ")" : ""} has been cancelled.\n\n${lines.join("\n\n")}\n\nBooking reference: ${booking.ref || ""}\n\nWe hope to see you on the mat soon,\nSea Sculpt Club`;
   const custHtml = `<div style="font-family:Georgia,serif;color:#12314F;max-width:520px"><p>Hi ${esc(first)},</p><p>Your spot in <strong>${esc(it.className)}</strong>${when ? " (" + esc(when) + ")" : ""} has been cancelled.</p>${lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p>Booking reference: ${esc(booking.ref || "")}</p><p>We hope to see you on the mat soon,<br>Sea Sculpt Club</p></div>`;
   await sendMail(env, booking.purchaser.email, `Cancelled: ${it.className}`, custText, custHtml);
   const owner = env.BOOKING_NOTIFY_EMAIL || "seasculptclub@gmail.com";
   const ownText = `${booking.purchaser.name} (${booking.purchaser.email}) cancelled ${it.className}${when ? ", " + when : ""} (${it.spots || 1} ${it.spots === 1 ? "spot" : "spots"}${it.attendees && it.attendees.length ? ": " + it.attendees.join(", ") : ""}). Ref ${booking.ref || ""}.\n\n` +
     (refundable ? (result.manualRefund ? `ACTION NEEDED: the automatic refund failed (${result.refund.error}). Please refund ${money(result.refund.amount)} in ${result.refund.provider === "paypal" ? "PayPal" : "Stripe"}.` : result.refund ? `Refunded ${money(result.refund.amount)} automatically.` : "No card payment to refund.") + (result.codeReturned ? ` ${result.codeReturned} class returned to code ${booking.giftRedemption.code}.` : "")
-      : "Less than 12 hours before class: no refund given.");
+      : outcome === "credit" ? (result.credit ? `Class credit issued: ${result.credit.credits} on code ${result.credit.code} (no cash refund).` : "No paid spots to credit.") + (result.codeReturned ? ` ${result.codeReturned} class returned to code ${booking.giftRedemption.code}.` : "")
+      : isEvent(it) && newPolicy(booking) ? "Event: no refund given." : newPolicy(booking) ? "Less than 48 hours before class: no refund or credit given." : "Less than 12 hours before class: no refund given.");
   await sendMail(env, owner, `${result.manualRefund ? "Refund needed: " : ""}Cancellation: ${it.className} (${booking.purchaser.name})`, ownText, `<pre style="font-family:Helvetica,Arial,sans-serif;white-space:pre-wrap">${esc(ownText)}</pre>`);
 
   return json(200, { ok: true, cancelled: result });

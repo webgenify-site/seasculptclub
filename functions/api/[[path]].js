@@ -941,7 +941,7 @@ var require_create_checkout = __commonJS({
     var { lookup, planCoverage, creditValueOf, spend, hold, emptyReason, notePromoEmail } = require_giftcodes();
     var { sendConfirmation } = require_email();
     var WAIVER_VERSION = "2026-11-24"; // photo/video notice is part of the waiver checkbox
-    var CANCEL_POLICY_VERSION = "2026-11-03";
+    var CANCEL_POLICY_VERSION = "2026-12-10";
     var STRIPE_VERSION = "2026-03-25.dahlia; custom_checkout_payment_form_preview=v1";
     var INTEGRATION_ID = "538e8f4c-e01b-496b-96d2-98c3c2f2bee8";
     function json(statusCode, body) {
