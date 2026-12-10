@@ -2850,7 +2850,8 @@ var require_admin_bookings = __commonJS({
       } catch (e) { console.error("Seed income failed:", e && e.message); }
     }
     var SEED_CANCELS = [
-      { key: "porta-dec16-alivia", catalogId: "porta-dec16", name: "alivia", note: "Removed by owner (Dec 9)" }
+      { key: "porta-dec16-alivia", catalogId: "porta-dec16", name: "alivia", note: "Removed by owner (Dec 9)" },
+      { key: "wave-dec12-nicole-mojica", catalogId: "wave-dec12", name: "nicole mojica", note: "Removed by owner (Dec 10)" }
     ];
     async function ensureSeedGuests(db) {
       if (seeded) return;
