@@ -2892,7 +2892,24 @@ var require_admin_bookings = __commonJS({
       // drops off the roster but stays on record. A marker makes each removal run only once.
       await ensureSeedIncome(db);
       // One-time stars the owner asked for (repeat customers the records can't link on their own).
-      for (const st of [{ key: "f:lahna", name: "Lahna", marker: "seedstar/lahna" }]) {
+      // One-time name fixes on a booking's guest list (owner gave a last name).
+      for (const fx of [{ ref: "SSC-8B48C12F", catalogId: "wave-dec12", from: "lahna", to: "Lahna Cavadas", marker: "seedrename/lahna-cavadas" }]) {
+        try {
+          if (await db.get(fx.marker)) continue;
+          for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || r.ref !== fx.ref) continue;
+            let changed = false;
+            for (const it of r.items || []) {
+              if (it.catalogId !== fx.catalogId || !Array.isArray(it.attendees)) continue;
+              it.attendees = it.attendees.map((n) => (String(n).trim().toLowerCase() === fx.from ? (changed = true, fx.to) : n));
+            }
+            if (changed) await db.setJSON(b.key, r);
+          }
+          await db.setJSON(fx.marker, { at: new Date().toISOString() });
+        } catch (e) { console.error("Seed rename failed:", e && e.message); }
+      }
+      for (const st of [{ key: "f:lahna", name: "Lahna", marker: "seedstar/lahna" }, { key: "n:lahna cavadas", name: "Lahna Cavadas", marker: "seedstar/lahna-cavadas" }]) {
         try {
           if (await db.get(st.marker)) continue;
           await db.setJSON(st.marker, { at: new Date().toISOString() });
