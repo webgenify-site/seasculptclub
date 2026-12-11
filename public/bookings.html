@@ -729,6 +729,8 @@
   function personKeys(name, email, isBuyer) {
     var k = [], n = normName(name);
     if (n && n.indexOf("guest of") < 0 && n.split(" ").length >= 2) k.push("n:" + n);
+    // First name only: a key you can star by hand, but never used to count visits (too many people share a first name).
+    else if (n && n.indexOf("guest of") < 0 && n.length >= 2) k.push("f:" + n);
     if (isBuyer && email) k.push("e:" + String(email).toLowerCase().trim());
     return k;
   }
@@ -745,6 +747,7 @@
           var st = (ckAll[ckKey] || {})[r.id + ":" + itIdx + ":" + i];
           var isNs = st && st.status === "noshow";
           keys.forEach(function (key) {
+            if (key.charAt(0) === "f") return;
             var v = visits[key] = visits[key] || {};
             if (!isNs) v[it.date + "|" + ckKey] = 1;
             if (isNs) noshows[key] = (noshows[key] || 0) + 1;

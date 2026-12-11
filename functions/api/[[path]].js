@@ -2674,7 +2674,7 @@ var require_admin_bookings = __commonJS({
       let b;
       try { b = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { error: "Bad request." }); }
       const key = String(b.key || "").slice(0, 200);
-      if (!/^(e|n):./.test(key)) return json(400, { error: "Missing person." });
+      if (!/^(e|n|f):./.test(key)) return json(400, { error: "Missing person." });
       await db.setJSON("admin/stars", { people: {} }, { onlyIfNew: true });
       const next = await db.update("admin/stars", (cur) => {
         cur.people = cur.people || {};
@@ -2891,6 +2891,15 @@ var require_admin_bookings = __commonJS({
       // One-time removals asked for by the owner: the spot is marked cancelled (no refund), so it
       // drops off the roster but stays on record. A marker makes each removal run only once.
       await ensureSeedIncome(db);
+      // One-time stars the owner asked for (repeat customers the records can't link on their own).
+      for (const st of [{ key: "f:lahna", name: "Lahna", marker: "seedstar/lahna" }]) {
+        try {
+          if (await db.get(st.marker)) continue;
+          await db.setJSON(st.marker, { at: new Date().toISOString() });
+          await db.setJSON("admin/stars", { people: {} }, { onlyIfNew: true });
+          await db.update("admin/stars", (cur) => { cur.people = cur.people || {}; cur.people[st.key] = { at: new Date().toISOString(), name: st.name }; return cur; });
+        } catch (e) { console.error("Seed star failed:", e && e.message); }
+      }
       for (const c of SEED_CANCELS) {
         try {
           if (await db.get("seedcancel/" + c.key)) continue;
