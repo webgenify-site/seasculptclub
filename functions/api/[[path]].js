@@ -2925,6 +2925,23 @@ var require_admin_bookings = __commonJS({
           }, { onlyIfNew: true });
         } catch (e) { console.error("Seed tap sale failed:", e && e.message); }
       }
+      // Owner said the blue sweats preorder was a test: archive it (kept under forms-removed/) so it no longer counts.
+      try {
+        if (!(await db.get("seedremove/blue-sweats-preorder"))) {
+          const hits = [];
+          for (const b of (await db.list({ prefix: "forms/" })).blobs) {
+            const f = await db.get(b.key);
+            const pre = f && f.fields && String(f.fields.preorder || "");
+            if (/^(set|sweatshirt|sweatpants)-blue$/.test(pre)) hits.push([b.key, f]);
+          }
+          if (hits.length === 1) {
+            const [key, f] = hits[0];
+            await db.setJSON("forms-removed/" + key.slice(6), { ...f, removedAt: new Date().toISOString(), removedNote: "Test purchase (owner)" });
+            await db.delete(key);
+          }
+          await db.setJSON("seedremove/blue-sweats-preorder", { at: new Date().toISOString(), found: hits.length, removed: hits.length === 1 ? hits[0][0] : null });
+        }
+      } catch (e) { console.error("Seed preorder removal failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
       for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }]) {
         try {
