@@ -2909,12 +2909,37 @@ var require_admin_bookings = __commonJS({
           await db.setJSON(fx.marker, { at: new Date().toISOString() });
         } catch (e) { console.error("Seed rename failed:", e && e.message); }
       }
+      // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
+      for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }]) {
+        try {
+          if (await db.get(mv.marker)) continue;
+          const { CATALOG } = require_catalog();
+          const dest = CATALOG[mv.to];
+          const moved = [];
+          for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || r.status !== "paid") continue;
+            let changed = false;
+            for (const it of r.items || []) {
+              if (it.catalogId !== mv.from) continue;
+              const names = [r.purchaser && r.purchaser.name, ...(it.attendees || [])].filter(Boolean).map((x) => String(x).toLowerCase());
+              if (!names.some((n) => n.includes(mv.name))) continue;
+              it.movedFrom = { catalogId: it.catalogId, className: it.className || null, date: it.date || null, at: new Date().toISOString(), by: "owner" };
+              it.catalogId = mv.to; it.className = dest.className; it.date = dest.date; it.dateLabel = dest.dateLabel; it.time = dest.time; it.location = dest.location;
+              delete it.cancelled;
+              changed = true;
+            }
+            if (changed) { await db.setJSON(b.key, r); moved.push(b.key); }
+          }
+          await db.setJSON(mv.marker, { at: new Date().toISOString(), bookings: moved });
+        } catch (e) { console.error("Seed move failed:", e && e.message); }
+      }
       for (const st of [{ key: "f:lahna", name: "Lahna", marker: "seedstar/lahna" }, { key: "n:lahna cavadas", name: "Lahna Cavadas", marker: "seedstar/lahna-cavadas" }]) {
         try {
           if (await db.get(st.marker)) continue;
-          await db.setJSON(st.marker, { at: new Date().toISOString() });
           await db.setJSON("admin/stars", { people: {} }, { onlyIfNew: true });
           await db.update("admin/stars", (cur) => { cur.people = cur.people || {}; cur.people[st.key] = { at: new Date().toISOString(), name: st.name }; return cur; });
+          await db.setJSON(st.marker, { at: new Date().toISOString() });
         } catch (e) { console.error("Seed star failed:", e && e.message); }
       }
       for (const c of SEED_CANCELS) {
