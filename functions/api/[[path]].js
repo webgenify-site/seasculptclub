@@ -2909,6 +2909,22 @@ var require_admin_bookings = __commonJS({
           await db.setJSON(fx.marker, { at: new Date().toISOString() });
         } catch (e) { console.error("Seed rename failed:", e && e.message); }
       }
+      // In-person sales made with Stripe Tap to Pay (not through the website), recorded so stock and sales stay right.
+      for (const t of [
+        { id: "ext_tap_3Ulseb1UP4", catalogId: "merch-clip-butter", charge: "ch_3Ulseb1UP4OSvubV0dEM5hkN", at: "2026-12-12T16:16:27Z" },
+        { id: "ext_tap_3UlsiD1UP4", catalogId: "merch-clip-blue", charge: "ch_3UlsiD1UP4OSvubV1qvK3QNl", at: "2026-12-12T16:20:10Z" }
+      ]) {
+        try {
+          const { CATALOG } = require_catalog();
+          const cat = CATALOG[t.catalogId];
+          await db.setJSON("bookings/" + t.id, {
+            id: t.id, ref: "TAP-" + t.charge.slice(-6).toUpperCase(), status: "paid", livemode: true, provider: "stripe", channel: "in-person", paymentMethod: "Tap to Pay", stripeCharge: t.charge,
+            purchaser: { name: "In-person sale", email: null, phone: null },
+            items: [{ catalogId: t.catalogId, kind: "merch", className: cat.className, spots: 1, unitAmount: 1700 }],
+            amountTotal: 1700, currency: "usd", paidAt: t.at, createdAt: t.at, addedByAdmin: true
+          }, { onlyIfNew: true });
+        } catch (e) { console.error("Seed tap sale failed:", e && e.message); }
+      }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
       for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }]) {
         try {
