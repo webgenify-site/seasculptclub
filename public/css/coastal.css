@@ -1422,3 +1422,10 @@ html.bf-on .bf-off{display:none !important;}
 .cl-type-key .cl-type{background:#BBD7F2;color:#12314F;}
 .cl-type-key .cl-type-event{background:#F2D675;color:#3E2F00;}
 .cl-dates time .cl-dow{display:block;margin-top:4px;font:500 .62rem/1 "Jost",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A93AD;}
+
+/* Claw clips: "One size" chip and a full-width Add to Cart, matching the sized merch cards */
+.merch-one{display:flex;align-items:center;gap:8px;margin:6px 0 12px;}
+.merch-one-label{margin-right:6px;font:500 .7rem/1 "Jost",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#12314F;}
+.merch-one-chip{display:grid;place-items:center;min-width:46px;height:40px;padding:0 16px;border:1.5px solid rgba(18,49,79,.3);border-radius:999px;font:500 .85rem/1 "Jost",sans-serif;color:#12314F;background:#fff;}
+.merch-info .cl-btn.merch-add-btn{width:100%;align-self:stretch;}
+@media(min-width:1100px){.merch-one-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}.merch-one-chip{flex:1;height:38px;}}
