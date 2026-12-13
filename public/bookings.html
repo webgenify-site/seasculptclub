@@ -71,6 +71,10 @@
   .kpi .d.up{color:#1E6B3A;} .kpi .d.down{color:var(--warn);}
   .sales-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px;}
   @media(max-width:900px){.sales-grid{grid-template-columns:1fr;}}
+  .ev-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px;}
+  .ev-pick select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);max-width:100%;}
+  .ev-meta{color:var(--soft);margin:0 0 12px;}
+  tr.ev-row{cursor:pointer;} tr.ev-row:hover td{background:rgba(91,143,185,.07);} tr.ev-row.on td{background:rgba(91,143,185,.13);}
   .rev-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:8px;padding:0 18px 16px;}
   #revErr{padding:0 18px;}
   .rev-form label{display:grid;gap:4px;font-size:.8rem;color:var(--soft);}
@@ -202,6 +206,7 @@
     <button role="tab" data-view="rosters" aria-selected="true">Class rosters</button>
     <button role="tab" data-view="sales" aria-selected="false">Sales</button>
     <button role="tab" data-view="revenue" aria-selected="false">Revenue</button>
+    <button role="tab" data-view="events" aria-selected="false">Events</button>
     <button role="tab" data-view="bookings" aria-selected="false">Bookings</button>
     <button role="tab" data-view="members" aria-selected="false">Members</button>
     <button role="tab" data-view="noshows" aria-selected="false">No-shows</button>
@@ -276,6 +281,7 @@
   function load(v, force) {
     if (v === "rosters") return load("bookings", force).then(function () { return loadExtras(force); });
     if (v === "sales") return load("bookings", force);
+    if (v === "events") return load("bookings", force).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); });
     if (v === "revenue") return load("bookings", force).then(function () { return load("income", force); }).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); });
     if (v === "waitlist") return load("merch", force);
     if (v === "pos") return fetch("/api/inventory?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { data.pos = d; return d; });
@@ -328,6 +334,67 @@
     if (r.provider === "outside") return r.paymentMethod || "Outside booking";
     if (!r.amountTotal) return r.giftRedemption ? "Code only" : "Free";
     return "Card (Stripe)";
+  }
+  // ---------- Events: a separate sales report for each class / event ----------
+  var evPick = null;
+  function eventReports() {
+    var rows = salesRows({ hideOwn: true, past: true }), ev = {};
+    rows.forEach(function (x) {
+      var firstClass = true;
+      x.parts.forEach(function (p) {
+        var it = p.it;
+        if (kindLabel(it) !== "Classes & events") return;
+        var key = it.catalogId || ((it.className || "Class") + "|" + (it.date || ""));
+        var e = ev[key] = ev[key] || { key: key, name: (it.catalogId && CLASS_NAMES[it.catalogId]) || it.className || "Class", date: it.date || "", label: it.dateLabel || "", time: it.time || "", location: it.location || "", people: 0, paidPeople: 0, freePeople: 0, cancelled: 0, gross: 0, refund: 0, fees: 0, orders: 0, methods: {}, buyers: [] };
+        var spots = +it.spots || 1, m = x.method;
+        if (it.cancelled) e.cancelled += spots; else { e.people += spots; if (p.gross > 0) e.paidPeople += spots; else e.freePeople += spots; }
+        e.gross += p.gross; e.refund += p.refund;
+        if (m === "Card (Stripe)" && p.gross > 0) e.fees += Math.round(p.gross * 0.029) + (firstClass ? 30 : 0);
+        if (p.gross > 0 && firstClass) e.orders++;
+        firstClass = false;
+        var mm = e.methods[m] = e.methods[m] || { people: 0, net: 0 }; if (!it.cancelled) mm.people += spots; mm.net += p.gross - p.refund;
+        e.buyers.push({ name: x.r.purchaser && x.r.purchaser.name || "", email: x.r.purchaser && x.r.purchaser.email || "", guests: (it.attendees || []).slice(1).filter(Boolean), spots: spots, method: m, amount: p.gross, refund: p.refund, cancelled: !!it.cancelled, at: x.r.paidAt || x.r.createdAt });
+      });
+    });
+    return Object.keys(ev).map(function (k) { var e = ev[k]; e.net = e.gross - e.refund; e.keep = e.net - e.fees; return e; })
+      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  }
+  function evWhen(e) { return e.date ? new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : (e.label || "No date"); }
+  function renderEvents() {
+    var list = eventReports(), today = todayET();
+    if (!list.length) { $("list").innerHTML = '<div class="empty">No class or event sales yet.</div>'; return; }
+    if (!evPick || !list.some(function (e) { return e.key === evPick; })) {
+      var next = list.filter(function (e) { return e.date && e.date >= today; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
+      evPick = (next || list[0]).key;
+    }
+    var e = list.filter(function (x) { return x.key === evPick; })[0];
+    var kpi = function (k, v, d) { return '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (d ? '<div class="d">' + d + '</div>' : "") + '</div>'; };
+    var html = '<div class="ev-pick"><label for="evSel"><strong>Event</strong></label><select id="evSel">' +
+      list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === evPick ? " selected" : "") + '>' + esc(evWhen(x) + " · " + x.name) + (x.date && x.date >= today ? " (upcoming)" : "") + '</option>'; }).join("") + '</select></div>';
+    html += '<section class="group"><div class="group-head"><h2>' + esc(e.name) + '</h2><span class="count">' + (e.date && e.date >= today ? "upcoming" : "past") + '</span></div>' +
+      '<p class="ev-meta" style="padding:0 18px">' + esc([evWhen(e), e.time, e.location].filter(Boolean).join(" · ")) + '</p>' +
+      '<div class="kpis" style="padding:0 18px 6px">' +
+      kpi("Net sales", money(e.net), e.refund ? money(e.gross) + " sold − " + money(e.refund) + " refunded" : "after refunds") +
+      kpi("People", String(e.people), e.paidPeople + " paid · " + e.freePeople + " free or code" + (e.cancelled ? " · " + e.cancelled + " cancelled" : "")) +
+      kpi("Average per paying person", e.paidPeople ? money(Math.round(e.net / e.paidPeople)) : "—", e.orders + (e.orders === 1 ? " order" : " orders")) +
+      kpi("Card fees (about)", money(e.fees), "Stripe 2.9% + 30¢") +
+      kpi("After card fees", money(e.keep), "before venue or instructor costs") +
+      '</div>';
+    var mk = Object.keys(e.methods);
+    html += '<div class="scroll"><table><thead><tr><th>Paid with</th><th class="num">People</th><th class="num">Net</th></tr></thead><tbody>' +
+      mk.map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + e.methods[k].people + '</td><td class="num">' + money(e.methods[k].net) + '</td></tr>'; }).join("") + '</tbody></table></div>';
+    var buyers = e.buyers.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+    html += '<div class="group-head" style="margin-top:8px"><h2>Who bought</h2><span class="count">' + buyers.length + (buyers.length === 1 ? " booking" : " bookings") + '</span></div><div class="scroll"><table><thead><tr><th>Name</th><th class="num">Spots</th><th>Paid with</th><th class="num">Amount</th><th>Booked</th></tr></thead><tbody>' +
+      buyers.map(function (b) { return '<tr' + (b.cancelled ? ' style="color:#8a9bb0"' : "") + '><td><strong>' + esc(b.name || "(no name)") + '</strong>' + (b.guests.length ? '<br><small>with ' + esc(b.guests.join(", ")) + '</small>' : "") + (b.cancelled ? ' <small>(cancelled)</small>' : "") + '</td><td class="num">' + b.spots + '</td><td>' + esc(b.method) + '</td><td class="num">' + money(b.amount) + (b.refund ? '<br><small>−' + money(b.refund) + ' refunded</small>' : "") + '</td><td>' + esc(b.at ? new Date(b.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "") + '</td></tr>'; }).join("") +
+      '</tbody></table></div></section>';
+    var tot = list.reduce(function (a, x) { a.people += x.people; a.net += x.net; a.keep += x.keep; return a; }, { people: 0, net: 0, keep: 0 });
+    html += '<section class="group"><div class="group-head"><h2>All classes &amp; events</h2><span class="count">tap a row to open its report</span></div><div class="scroll"><table><thead><tr><th>Event</th><th>Date</th><th class="num">People</th><th class="num">Net sales</th><th class="num">Per person</th><th class="num">After card fees</th></tr></thead><tbody>' +
+      list.map(function (x) { return '<tr class="ev-row' + (x.key === evPick ? " on" : "") + '" data-ev="' + esc(x.key) + '"><td><strong>' + esc(x.name) + '</strong>' + (x.date && x.date >= today ? ' <span class="pill">upcoming</span>' : "") + '</td><td>' + esc(evWhen(x)) + '</td><td class="num">' + x.people + '</td><td class="num">' + money(x.net) + '</td><td class="num">' + (x.paidPeople ? money(Math.round(x.net / x.paidPeople)) : "—") + '</td><td class="num">' + money(x.keep) + '</td></tr>'; }).join("") +
+      '<tr><td><strong>Total</strong></td><td></td><td class="num"><strong>' + tot.people + '</strong></td><td class="num"><strong>' + money(tot.net) + '</strong></td><td></td><td class="num"><strong>' + money(tot.keep) + '</strong></td></tr>' +
+      '</tbody></table></div><p class="note" style="margin:10px 18px 16px">Older classes paid through Stripe payment links are grouped by the name on the payment. Card fees are an estimate.</p></section>';
+    $("list").innerHTML = html;
+    $("evSel").addEventListener("change", function () { evPick = this.value; renderEvents(); });
+    $("list").querySelectorAll("tr.ev-row").forEach(function (tr) { tr.addEventListener("click", function () { evPick = tr.getAttribute("data-ev"); renderEvents(); window.scrollTo({ top: 0, behavior: "smooth" }); }); });
   }
   // ---------- Revenue: website sales + money earned outside the website ----------
   var REV_KINDS = { party: "Private parties", training: "Personal training", other: "Other" };
@@ -916,6 +983,7 @@
     if (view === "noshows") return renderNoshows();
     if (view === "sales") return renderSales();
     if (view === "revenue") return renderRevenue();
+    if (view === "events") return renderEvents();
     if (view === "members") return renderMembers();
     if (view === "forms") return renderForms();
     if (view === "waitlist") return renderMerch();
@@ -979,11 +1047,13 @@
     view = v;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-view") === v)); });
     $("checkOnlyWrap").hidden = v !== "recovered";
-    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows" || v === "revenue";
-    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "revenue" || v === "noshows" || v === "waitlist" || v === "pos";
+    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows" || v === "revenue" || v === "events";
+    $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "revenue" || v === "events" || v === "noshows" || v === "waitlist" || v === "pos";
     $("classFilter").hidden = simple; $("showTest").parentNode.hidden = simple;
     $("showPastRosterWrap").hidden = v !== "rosters"; $("addBookingBtn").hidden = v !== "rosters"; $("memberSearch").hidden = v !== "members";
-    $("viewNote").textContent = v === "revenue"
+    $("viewNote").textContent = v === "events"
+      ? "A sales report for each class and event: who came, how they paid, and what it made. Every booking counts (card, PayPal, Venmo, codes, packs and people you added). Your own test purchases are left out."
+      : v === "revenue"
       ? "All the money coming in: website sales (card, PayPal and Venmo, after refunds, your own test purchases left out) plus money you add here for private parties, personal training and anything paid outside the website. Pending amounts aren't counted until you mark them paid."
       : v === "sales"
       ? "Live sales from your website: card (Stripe), PayPal and Venmo, updated the moment each payment goes through. Refunds made from customers' account cancellations are subtracted. Refunds you issue by hand in Stripe or PayPal aren't included."
