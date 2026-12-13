@@ -5,8 +5,7 @@
   function img(src, cls) { var i = new Image(); i.src = A + src; i.alt = ""; i.className = "wd " + cls; i.decoding = "async"; i.setAttribute("aria-hidden", "true"); return i; }
   // 1. Garland under the header, at the top of every page (scrolls away with the page)
   var header = document.querySelector("body > header");
-  var garlandPage = /(^|\/)(merch|account|buy|classes)(\.html)?$/.test(location.pathname.replace(/\/$/, ""));
-  if (header && garlandPage && !document.querySelector(".wd-garland")) {
+  if (header && !document.querySelector(".wd-garland")) {
     var g = document.createElement("div"); g.className = "wd-garland"; g.setAttribute("aria-hidden", "true");
     header.appendChild(g); // sits on the header's bottom edge
     // stays at the top of the page: tucks away once you scroll down, comes back at the top
@@ -45,7 +44,7 @@
       "@keyframes wdFall{0%{transform:translate3d(0,0,0) rotate(var(--r0));opacity:0}8%{opacity:var(--o)}88%{opacity:var(--o)}100%{transform:translate3d(var(--dx),105vh,0) rotate(calc(var(--r0) + var(--r)));opacity:0}}";
     document.head.appendChild(css);
     var box = document.createElement("div"); box.className = "wd-snow"; box.setAttribute("aria-hidden", "true");
-    var n = window.innerWidth < 600 ? 10 : 18;
+    var n = window.innerWidth < 600 ? 15 : 27;
     for (var k = 0; k < n; k++) {
       var dot = k % 5 === 4; // about 1 in 5 is a tiny dot
       var f = document.createElement("i"), size = dot ? 3 + Math.random() * 2.5 : (Math.random() < .35 ? 6 + Math.random() * 4 : 10 + Math.random() * 9), dur = 16 + Math.random() * 14;
