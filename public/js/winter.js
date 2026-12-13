@@ -32,4 +32,25 @@
     sec.classList.add("wd-host");
     sec.appendChild(img(s[1], s[2]));
   });
+  // 3. Very light snowfall: a few small, slow, pale flakes. Never blocks taps; off for "reduce motion".
+  (function snow() {
+    try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+    if (document.querySelector(".wd-snow")) return;
+    var css = document.createElement("style");
+    css.textContent =
+      ".wd-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}" +
+      ".wd-snow i{position:absolute;top:-12px;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff 45%,rgba(196,222,240,.9) 100%);box-shadow:0 0 3px rgba(150,190,220,.45);opacity:0;animation:wdFall linear infinite;will-change:transform}" +
+      "@keyframes wdFall{0%{transform:translate3d(0,0,0);opacity:0}8%{opacity:var(--o)}88%{opacity:var(--o)}100%{transform:translate3d(var(--dx),105vh,0);opacity:0}}";
+    document.head.appendChild(css);
+    var box = document.createElement("div"); box.className = "wd-snow"; box.setAttribute("aria-hidden", "true");
+    var n = window.innerWidth < 600 ? 9 : 16;
+    for (var k = 0; k < n; k++) {
+      var f = document.createElement("i"), size = 3 + Math.random() * 3.5, dur = 16 + Math.random() * 14;
+      f.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;" +
+        "animation-duration:" + dur.toFixed(1) + "s;animation-delay:-" + (Math.random() * dur).toFixed(1) + "s;" +
+        "--dx:" + ((Math.random() * 60) - 30).toFixed(0) + "px;--o:" + (0.55 + Math.random() * 0.35).toFixed(2);
+      box.appendChild(f);
+    }
+    document.body.appendChild(box);
+  })();
 })();
