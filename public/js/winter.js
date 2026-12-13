@@ -41,15 +41,18 @@
     css.textContent =
       ".wd-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}" +
       ".wd-snow i{position:absolute;top:-16px;background:" + flake + " center/contain no-repeat;filter:drop-shadow(0 0 1.5px rgba(120,170,210,.75));opacity:0;animation:wdFall linear infinite;will-change:transform}" +
-      "@keyframes wdFall{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}8%{opacity:var(--o)}88%{opacity:var(--o)}100%{transform:translate3d(var(--dx),105vh,0) rotate(var(--r));opacity:0}}";
+      ".wd-snow i.wd-dot{background:radial-gradient(circle,#fff 0,#fff 45%,rgba(196,222,240,.9) 100%);border-radius:50%;filter:none;box-shadow:0 0 3px rgba(150,190,220,.45)}" +
+      "@keyframes wdFall{0%{transform:translate3d(0,0,0) rotate(var(--r0));opacity:0}8%{opacity:var(--o)}88%{opacity:var(--o)}100%{transform:translate3d(var(--dx),105vh,0) rotate(calc(var(--r0) + var(--r)));opacity:0}}";
     document.head.appendChild(css);
     var box = document.createElement("div"); box.className = "wd-snow"; box.setAttribute("aria-hidden", "true");
-    var n = window.innerWidth < 600 ? 9 : 16;
+    var n = window.innerWidth < 600 ? 10 : 18;
     for (var k = 0; k < n; k++) {
-      var f = document.createElement("i"), size = 9 + Math.random() * 7, dur = 16 + Math.random() * 14;
+      var dot = k % 5 === 4; // about 1 in 5 is a tiny dot
+      var f = document.createElement("i"), size = dot ? 3 + Math.random() * 2.5 : (Math.random() < .35 ? 6 + Math.random() * 4 : 10 + Math.random() * 9), dur = 16 + Math.random() * 14;
+      if (dot) f.className = "wd-dot";
       f.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;" +
         "animation-duration:" + dur.toFixed(1) + "s;animation-delay:-" + (Math.random() * dur).toFixed(1) + "s;" +
-        "--dx:" + ((Math.random() * 60) - 30).toFixed(0) + "px;--r:" + (Math.random() < .5 ? "-" : "") + (90 + Math.random() * 180).toFixed(0) + "deg;--o:" + (0.55 + Math.random() * 0.35).toFixed(2);
+        "--dx:" + ((Math.random() * 60) - 30).toFixed(0) + "px;--r0:" + Math.round(Math.random() * 60) + "deg;--r:" + (Math.random() < .5 ? "-" : "") + (90 + Math.random() * 180).toFixed(0) + "deg;--o:" + (0.55 + Math.random() * 0.35).toFixed(2);
       box.appendChild(f);
     }
     document.body.appendChild(box);
