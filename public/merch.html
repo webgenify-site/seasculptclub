@@ -321,8 +321,17 @@
         badge.textContent = "Sold out"; badge.classList.add("is-soldout"); badge.hidden = false;
       } else if (badge) { badge.textContent = badge.dataset.orig; badge.classList.remove("is-soldout"); badge.hidden = !badge.dataset.orig; }
       // Note above the button
-      note.textContent = soldOut ? "" : out.length ? "Sold out in " + out.join(", ") + " · you can still preorder for the restock" : last.length ? "Last one left in " + last.join(", ") : (!chips.length && total <= 3 ? "Only " + total + " left" : "");
-      note.hidden = !note.textContent;
+      // Sized items: only talk about the size the shopper picked (e.g. "Last one left in XL" once they tap XL).
+      var sizeNote = function () {
+        var picked = card.querySelector(".merch-sizes input:checked");
+        if (soldOut) { note.textContent = ""; }
+        else if (!chips.length) { note.textContent = total <= 3 ? "Only " + total + " left" : ""; }
+        else if (!picked) { note.textContent = ""; }
+        else { var n = p.sizes[picked.value] || 0; note.textContent = n <= 0 ? "Sold out in " + picked.value + " · you can still preorder for the restock" : n === 1 ? "Last one left in " + picked.value : ""; }
+        note.hidden = !note.textContent;
+      };
+      sizeNote();
+      if (chips.length) chips.forEach(function (inp) { inp.onchange = sizeNote; });
       // Button: a sold-out paid item becomes a free preorder
       var price = btn.dataset.label.replace(/^.*?(\$[\d.,]+).*$/, "$1");
       if (soldOut) {
