@@ -74,6 +74,10 @@
   .ev-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px;}
   .ev-pick select{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);max-width:100%;}
   .ev-meta{color:var(--soft);margin:0 0 12px;}
+  .ev-dl{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;}
+  .ev-dl button{font:inherit;font-size:.85rem;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;}
+  .ev-dl button:hover{border-color:var(--navy);}
+  @media print{body.ev-print *{visibility:hidden !important;}body.ev-print #evReport,body.ev-print #evReport *{visibility:visible !important;}body.ev-print #evReport{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none;}body.ev-print .ev-dl{display:none !important;}}
   tr.ev-row{cursor:pointer;} tr.ev-row:hover td{background:rgba(91,143,185,.07);} tr.ev-row.on td{background:rgba(91,143,185,.13);}
   .rev-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:8px;padding:0 18px 16px;}
   #revErr{padding:0 18px;}
@@ -337,6 +341,12 @@
   }
   // ---------- Events: a separate sales report for each class / event ----------
   var evPick = null;
+  function saveCsv(name, rows) {
+    var cell = function (v) { v = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = "\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
   function eventReports() {
     var rows = salesRows({ hideOwn: true, past: true }), ev = {};
     rows.forEach(function (x) {
@@ -370,8 +380,9 @@
     var e = list.filter(function (x) { return x.key === evPick; })[0];
     var kpi = function (k, v, d) { return '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (d ? '<div class="d">' + d + '</div>' : "") + '</div>'; };
     var html = '<div class="ev-pick"><label for="evSel"><strong>Event</strong></label><select id="evSel">' +
-      list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === evPick ? " selected" : "") + '>' + esc(evWhen(x) + " · " + x.name) + (x.date && x.date >= today ? " (upcoming)" : "") + '</option>'; }).join("") + '</select></div>';
-    html += '<section class="group"><div class="group-head"><h2>' + esc(e.name) + '</h2><span class="count">' + (e.date && e.date >= today ? "upcoming" : "past") + '</span></div>' +
+      list.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x.key === evPick ? " selected" : "") + '>' + esc(evWhen(x) + " · " + x.name) + (x.date && x.date >= today ? " (upcoming)" : "") + '</option>'; }).join("") + '</select>' +
+      '<div class="ev-dl"><button type="button" id="evDlOne">Download this event (CSV)</button><button type="button" id="evDlAll">Download all events (CSV)</button><button type="button" id="evPrint">Print / save as PDF</button></div></div>';
+    html += '<section class="group" id="evReport"><div class="group-head"><h2>' + esc(e.name) + '</h2><span class="count">' + (e.date && e.date >= today ? "upcoming" : "past") + '</span></div>' +
       '<p class="ev-meta" style="padding:0 18px">' + esc([evWhen(e), e.time, e.location].filter(Boolean).join(" · ")) + '</p>' +
       '<div class="kpis" style="padding:0 18px 6px">' +
       kpi("Net sales", money(e.net), e.refund ? money(e.gross) + " sold − " + money(e.refund) + " refunded" : "after refunds") +
@@ -394,6 +405,28 @@
       '</tbody></table></div><p class="note" style="margin:10px 18px 16px">Older classes paid through Stripe payment links are grouped by the name on the payment. Card fees are an estimate.</p></section>';
     $("list").innerHTML = html;
     $("evSel").addEventListener("change", function () { evPick = this.value; renderEvents(); });
+    var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); };
+    var d$ = function (c) { return (c / 100).toFixed(2); };
+    $("evDlOne").addEventListener("click", function () {
+      var rows = [["Event", e.name], ["Date", evWhen(e)], ["Time", e.time], ["Location", e.location], [],
+        ["Net sales", d$(e.net)], ["Sold", d$(e.gross)], ["Refunded", d$(e.refund)], ["People", e.people], ["Paid", e.paidPeople], ["Free or code", e.freePeople], ["Cancelled", e.cancelled],
+        ["Average per paying person", e.paidPeople ? d$(Math.round(e.net / e.paidPeople)) : ""], ["Card fees (about)", d$(e.fees)], ["After card fees", d$(e.keep)], [],
+        ["Paid with", "People", "Net"]].concat(Object.keys(e.methods).map(function (k) { return [k, e.methods[k].people, d$(e.methods[k].net)]; }))
+        .concat([[], ["Name", "Guests", "Email", "Spots", "Paid with", "Amount", "Refunded", "Cancelled", "Booked"]])
+        .concat(e.buyers.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).map(function (b) { return [b.name, b.guests.join("; "), b.email, b.spots, b.method, d$(b.amount), b.refund ? d$(b.refund) : "", b.cancelled ? "yes" : "", b.at ? new Date(b.at).toLocaleDateString("en-US") : ""]; }));
+      saveCsv("sea-sculpt-" + slug(e.name) + (e.date ? "-" + e.date : "") + ".csv", rows);
+    });
+    $("evDlAll").addEventListener("click", function () {
+      saveCsv("sea-sculpt-all-events.csv", [["Event", "Date", "People", "Paid", "Free or code", "Cancelled", "Sold", "Refunded", "Net sales", "Per paying person", "Card fees (about)", "After card fees"]].concat(list.map(function (x) {
+        return [x.name, x.date || x.label, x.people, x.paidPeople, x.freePeople, x.cancelled, d$(x.gross), d$(x.refund), d$(x.net), x.paidPeople ? d$(Math.round(x.net / x.paidPeople)) : "", d$(x.fees), d$(x.keep)];
+      })));
+    });
+    $("evPrint").addEventListener("click", function () {
+      document.body.classList.add("ev-print");
+      var done = function () { document.body.classList.remove("ev-print"); window.removeEventListener("afterprint", done); };
+      window.addEventListener("afterprint", done);
+      window.print(); setTimeout(done, 1500);
+    });
     $("list").querySelectorAll("tr.ev-row").forEach(function (tr) { tr.addEventListener("click", function () { evPick = tr.getAttribute("data-ev"); renderEvents(); window.scrollTo({ top: 0, behavior: "smooth" }); }); });
   }
   // ---------- Revenue: website sales + money earned outside the website ----------
