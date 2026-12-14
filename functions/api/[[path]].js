@@ -2422,6 +2422,31 @@ var require_admin_bookings = __commonJS({
       }
       return out.sort((a, b) => (b.paidAt || b.createdAt || "").localeCompare(a.paidAt || a.createdAt || ""));
     }
+    // Refunds and chargebacks made in the Stripe dashboard, plus the owner's own test purchases, so sales totals match Stripe.
+    var OWN_TEST_PIS = ["pi_3U88kn1UP4OSvubV1riilzkL", "pi_3U898J1UP4OSvubV0XhXpHRt", "pi_3U9nEA1UP4OSvubV1Ul974Iw", "pi_3UEFhZ1UP4OSvubV0CNT2a3h", "pi_3UOGke1UP4OSvubV1Y7zMwZN", "pi_3UVWBN1UP4OSvubV1Gc3gzS5"];
+    var adjustCache = null;
+    async function stripeAdjustments() {
+      if (adjustCache && Date.now() - adjustCache.at < 10 * 60e3) return adjustCache.data;
+      const secret = (process.env.STRIPE_SECRET_KEY || "").trim();
+      const out = { refunds: {}, disputes: {}, own: OWN_TEST_PIS, note: null };
+      if (!secret) { out.note = "STRIPE_SECRET_KEY is not set."; return out; }
+      const pull = async (path, fn) => {
+        let after = null;
+        for (let page = 0; page < 10; page++) {
+          const qs = new URLSearchParams({ limit: "100" }); if (after) qs.append("starting_after", after);
+          const res = await fetch("https://api.stripe.com/v1/" + path + "?" + qs.toString(), { headers: { Authorization: `Bearer ${secret}`, "Stripe-Version": STRIPE_VERSION } });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) { out.note = (out.note ? out.note + " " : "") + "Couldn't read Stripe " + path + ": " + (d.error && d.error.message || res.status); return; }
+          (d.data || []).forEach(fn);
+          if (!d.has_more || !(d.data || []).length) return;
+          after = d.data[d.data.length - 1].id;
+        }
+      };
+      await pull("refunds", (r) => { const pi = typeof r.payment_intent === "string" ? r.payment_intent : r.payment_intent && r.payment_intent.id; if (pi && r.status !== "failed" && r.status !== "canceled") out.refunds[pi] = (out.refunds[pi] || 0) + (r.amount || 0); });
+      await pull("disputes", (x) => { const pi = typeof x.payment_intent === "string" ? x.payment_intent : x.payment_intent && x.payment_intent.id; if (pi && x.status !== "won" && x.status !== "warning_closed") out.disputes[pi] = (out.disputes[pi] || 0) + (x.amount || 0); });
+      adjustCache = { at: Date.now(), data: out };
+      return out;
+    }
     async function recoverFromStripe(db) {
       const secret = (process.env.STRIPE_SECRET_KEY || "").trim();
       if (!secret) return { error: "STRIPE_SECRET_KEY is not set." };
@@ -2632,6 +2657,9 @@ var require_admin_bookings = __commonJS({
           return { statusCode: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="sea-sculpt-members.csv"', "Cache-Control": "no-store" }, body: membersCsv(members) };
         }
         return json(200, { view, count: members.length, records: members });
+      }
+      if (view === "adjust") {
+        return json(200, { view, records: await stripeAdjustments() });
       }
       if (view === "recovered") {
         const r = await recoverFromStripe(db);

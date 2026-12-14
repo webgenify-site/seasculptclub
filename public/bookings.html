@@ -284,9 +284,9 @@
   }
   function load(v, force) {
     if (v === "rosters") return load("bookings", force).then(function () { return loadExtras(force); });
-    if (v === "sales") return load("bookings", force);
-    if (v === "events") return load("bookings", force).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); });
-    if (v === "revenue") return load("bookings", force).then(function () { return load("income", force); }).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); });
+    if (v === "sales") return load("bookings", force).then(function () { return data.adjust ? null : load("adjust").catch(function (e) { if (e.message === "auth") throw e; data.adjust = {}; }); });
+    if (v === "events") return load("bookings", force).then(function () { return load("income", force); }).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); }).then(function () { return data.adjust ? null : load("adjust").catch(function (e) { if (e.message === "auth") throw e; data.adjust = {}; }); });
+    if (v === "revenue") return load("bookings", force).then(function () { return load("income", force); }).then(function () { return data.recovered ? null : load("recovered").catch(function (e) { if (e.message === "auth") throw e; data.recovered = []; }); }).then(function () { return data.adjust ? null : load("adjust").catch(function (e) { if (e.message === "auth") throw e; data.adjust = {}; }); });
     if (v === "waitlist") return load("merch", force);
     if (v === "pos") return fetch("/api/inventory?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { data.pos = d; return d; });
     if (v === "noshows") return load("bookings", force).then(function () { return loadExtras(force); });
@@ -365,6 +365,10 @@
         var mm = e.methods[m] = e.methods[m] || { people: 0, net: 0 }; if (!it.cancelled) mm.people += spots; mm.net += p.gross - p.refund;
         e.buyers.push({ name: x.r.purchaser && x.r.purchaser.name || "", email: x.r.purchaser && x.r.purchaser.email || "", guests: (it.attendees || []).slice(1).filter(Boolean), spots: spots, method: m, amount: p.gross, refund: p.refund, cancelled: !!it.cancelled, at: x.r.paidAt || x.r.createdAt });
       });
+    });
+    (data.income || []).forEach(function (inc) {
+      if (inc.kind !== "party" || inc.status === "pending") return;
+      ev["inc:" + inc.id] = { key: "inc:" + inc.id, name: "Private party" + (inc.description && inc.description !== "Private party" ? ": " + inc.description : ""), date: inc.date || "", label: "", time: "", location: "", people: 0, paidPeople: 0, freePeople: 0, cancelled: 0, gross: inc.amount, refund: 0, fees: 0, orders: 1, methods: { "Paid outside the website": { people: 0, net: inc.amount } }, buyers: [], party: true };
     });
     return Object.keys(ev).map(function (k) { var e = ev[k]; e.net = e.gross - e.refund; e.keep = e.net - e.fees; return e; })
       .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
@@ -451,6 +455,26 @@
       kpi("Other", money(by.other), cnt("other") + " paid") +
       kpi("Pending", '<span class="rev-pend">' + money(pend) + '</span>', pendN ? pendN + " not paid yet" : "nothing waiting") +
       '</div>';
+    // How the total is worked out, line by line.
+    var allRows = salesRows({ hideOwn: false, past: true }), A = data.adjust || {};
+    var ownRows = allRows.filter(function (x) { var em = String(x.r.purchaser && x.r.purchaser.email || "").toLowerCase(), pi = x.r.paymentIntent || ""; return em === "seasculptclub@gmail.com" || (pi && (A.own || []).indexOf(pi) >= 0); });
+    var ownNet = ownRows.reduce(function (a, x) { return a + x.gross - x.refund; }, 0);
+    var stripeAdj = rows.reduce(function (a, x) { return a + (x.stripeAdj || 0); }, 0), siteRef = site.refund - stripeAdj;
+    var byM = {}; rows.forEach(function (x) { var m = byM[x.method] = byM[x.method] || { n: 0, net: 0 }; if (x.gross > 0) m.n++; m.net += x.gross - x.refund; });
+    var line = function (label, amt, note, strong) { return '<tr' + (strong ? ' style="font-weight:600"' : "") + '><td>' + label + (note ? '<br><small>' + note + '</small>' : "") + '</td><td class="num">' + amt + '</td></tr>'; };
+    html += '<section class="group" id="revHow"><div class="group-head"><h2>How we got ' + money(total) + '</h2><span class="count">all time</span></div><div class="scroll"><table><tbody>' +
+      line("Website sales (everything people paid)", money(site.gross), rows.filter(function (x) { return x.gross > 0; }).length + " orders, by card, PayPal, Venmo and in person") +
+      line("− Refunds given from this page", "−" + money(siteRef), "") +
+      line("− Refunds and chargebacks done in Stripe", "−" + money(stripeAdj), A.note ? esc(A.note) : "Found in your Stripe account and matched to the booking") +
+      line("= Website sales", money(siteNet), "", true) +
+      line("+ Private parties", money(by.party), cnt("party") + " added here") +
+      line("+ Personal training", money(by.training), cnt("training") + " added here") +
+      line("+ Other", money(by.other), cnt("other") + " added here") +
+      line("= Total revenue", money(total), pend ? money(pend) + " pending isn't counted yet" : "", true) +
+      '</tbody></table></div>' +
+      '<div class="scroll"><table><thead><tr><th>Website sales by how people paid</th><th class="num">Orders</th><th class="num">Net</th></tr></thead><tbody>' +
+      Object.keys(byM).sort(function (a, b) { return byM[b].net - byM[a].net; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + byM[k].n + '</td><td class="num">' + money(byM[k].net) + '</td></tr>'; }).join("") +
+      '</tbody></table></div><p class="note" style="margin:10px 18px 16px">Left out: ' + money(ownNet) + ' in ' + ownRows.length + ' purchases made with your own account or card (tests). Money is counted in the month it was paid, not the month of the class; the Events tab goes by class date.</p></section>';
     var months = Object.keys(siteMonth).concat(Object.keys(incMonth)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().reverse();
     html += '<section class="group"><div class="group-head"><h2>By month</h2><span class="count">Paid money only</span></div><div class="scroll"><table><thead><tr><th>Month</th><th>Website sales</th><th>Added here</th><th>Total</th></tr></thead><tbody>' +
       months.map(function (k) { var a = siteMonth[k] || 0, b = incMonth[k] || 0; return '<tr><td>' + esc(new Date(k + "-15T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric" })) + '</td><td>' + money(a) + '</td><td>' + money(b) + '</td><td><strong>' + money(a + b) + '</strong></td></tr>'; }).join("") +
@@ -515,7 +539,9 @@
     src.forEach(function (r) {
       if (r.livemode === false || r.status !== "paid") return;
       var email = String(r.purchaser && r.purchaser.email || "").toLowerCase();
+      var A = data.adjust || {}, pi = r.paymentIntent || "";
       if (hideOwn && email === "seasculptclub@gmail.com") return;
+      if (hideOwn && pi && (A.own || []).indexOf(pi) >= 0) return;
       var items = r.items || [], paid = r.amountTotal || 0;
       var weights = items.map(function (it) { return Math.max(0, (it.unitAmount || 0) * (+it.spots || 1)); });
       var wsum = weights.reduce(function (a, b) { return a + b; }, 0);
@@ -525,7 +551,15 @@
         return { it: it, gross: share, refund: ref };
       });
       var refund = r.refundedAmount != null ? r.refundedAmount : parts.reduce(function (a, p) { return a + p.refund; }, 0);
-      rows.push({ r: r, day: etDay(r.paidAt || r.createdAt), gross: paid, refund: refund, method: methodOf(r), parts: parts });
+      // Refunds and chargebacks done in the Stripe dashboard (not through this page) are subtracted too.
+      var inStripe = pi ? ((A.refunds || {})[pi] || 0) + ((A.disputes || {})[pi] || 0) : 0;
+      var extra = Math.min(paid, Math.max(0, inStripe - refund));
+      if (extra > 0) {
+        refund += extra;
+        var left = extra;
+        parts.forEach(function (p, i) { var take = i === parts.length - 1 ? left : Math.min(left, Math.round(extra * (paid ? p.gross / paid : 0))); take = Math.min(take, p.gross - p.refund); p.refund += take; left -= take; });
+      }
+      rows.push({ r: r, day: etDay(r.paidAt || r.createdAt), gross: paid, refund: refund, stripeAdj: extra, method: methodOf(r), parts: parts });
     });
     return rows;
   }
