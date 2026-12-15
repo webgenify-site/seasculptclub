@@ -2820,7 +2820,9 @@ var require_admin_bookings = __commonJS({
     var SEED_GUESTS = [
       { id: "ext_seed_santa_jena", catalogId: "santa-dec5", name: "Jena Beer", source: "Comp", note: "Free guest (friend)", day: "2026-12-03" },
       { id: "ext_seed_porta_jena", catalogId: "porta-dec16", name: "Jena Beer", source: "Comp", note: "Free guest", day: "2026-12-11" },
-      { id: "ext_seed_porta_renee", catalogId: "porta-dec16", name: "Renee Rohs", source: "Comp", note: "Free guest", day: "2026-12-11" }
+      { id: "ext_seed_porta_renee", catalogId: "porta-dec16", name: "Renee Rohs", source: "Comp", note: "Free guest", day: "2026-12-11" },
+      { id: "ext_seed_porta_cass", catalogId: "porta-dec16", name: "Cassandra Leach", source: "Comp", note: "Comped vendor guest", day: "2026-12-15" },
+      { id: "ext_seed_porta_brielly", catalogId: "porta-dec16", name: "Brielly Reinhard", source: "Comp", note: "Comped vendor guest", day: "2026-12-15" }
     ];
     var seeded = false;
     // Money earned outside the website (private parties, personal training, cash, etc.), entered on the Revenue tab.
