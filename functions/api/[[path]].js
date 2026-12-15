@@ -294,6 +294,28 @@ var require_catalog = __commonJS({
         amount: 4500,
         maxQty: 10
       },
+      "santorini-jan24": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout.
+        className: "Santorini Sculpt",
+        date: "2027-01-24",
+        dateLabel: "Sunday, January 24, 2027",
+        time: "10:00 AM",
+        location: "Wave Resort, Long Branch, NJ",
+        amount: 3500,
+        maxQty: 10
+      },
+      "puppies-feb21": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout.
+        className: "Puppies & Pilates",
+        date: "2027-02-21",
+        dateLabel: "Sunday, February 21, 2027",
+        time: "10:00 AM",
+        location: "Wave Resort, Long Branch, NJ",
+        amount: 3500,
+        maxQty: 10
+      },
       "porta-dec16": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
