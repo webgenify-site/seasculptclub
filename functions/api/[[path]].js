@@ -647,6 +647,10 @@ var require_giftcodes = __commonJS({
         if (nowIso > P.endsAt) return { error: `Sorry, ${c} has ended.`, code: c };
         await db.setJSON(keyOf(c), { code: c, uses: [], holds: {}, byEmail: {}, createdAt: nowIso }, { onlyIfNew: true });
       }
+      if (c === "SSC-PVBD-8HQJ") {
+        // Owner's one-time free spot for Holiday Spritz & Sculpt (Dec 16); created on first use if not there yet.
+        await db.setJSON(keyOf(c), { code: c, kind: "pack", credits: 1, creditValue: 4500, maxPerBooking: 1, onlyFor: ["porta-dec16"], uses: [], holds: {}, expiring: null, ownerEmail: null, toName: "", toEmail: "", fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null, giftName: "Free spot: Holiday Spritz & Sculpt (one use)", createdAt: (/* @__PURE__ */ new Date()).toISOString(), compedByOwner: true }, { onlyIfNew: true });
+      }
       const rec0 = await db.get(keyOf(c));
       const rec = rec0 && PROMOS[c] ? { ...rec0, ...PROMOS[c] } : rec0;
       if (rec && rec.perEmail) {
@@ -2973,6 +2977,14 @@ var require_admin_bookings = __commonJS({
           await db.setJSON("seedremove/blue-sweats-preorder", { at: new Date().toISOString(), found: hits.length, removed: hits.length === 1 ? hits[0][0] : null });
         }
       } catch (e) { console.error("Seed preorder removal failed:", e && e.message); }
+      // One-time free code the owner asked for: one $45 spot at Holiday Spritz & Sculpt (Dec 16), single use.
+      try {
+        await db.setJSON("giftcodes/SSC-PVBD-8HQJ", {
+          code: "SSC-PVBD-8HQJ", kind: "pack", credits: 1, creditValue: 4500, maxPerBooking: 1, onlyFor: ["porta-dec16"], uses: [], holds: {}, expiring: null, ownerEmail: null,
+          toName: "", toEmail: "", fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
+          giftName: "Free spot: Holiday Spritz & Sculpt (one use)", createdAt: new Date().toISOString(), compedByOwner: true
+        }, { onlyIfNew: true });
+      } catch (e) { console.error("Seed code failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
       for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }]) {
         try {
