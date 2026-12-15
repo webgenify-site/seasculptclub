@@ -2881,7 +2881,8 @@ var require_admin_bookings = __commonJS({
     }
     var SEED_CANCELS = [
       { key: "porta-dec16-alivia", catalogId: "porta-dec16", name: "alivia", note: "Removed by owner (Dec 9)" },
-      { key: "wave-dec12-nicole-mojica", catalogId: "wave-dec12", name: "nicole mojica", note: "Removed by owner (Dec 10)" }
+      { key: "wave-dec12-nicole-mojica", catalogId: "wave-dec12", name: "nicole mojica", note: "Removed by owner (Dec 10)" },
+      { key: "porta-dec16-renee-rohs", catalogId: "porta-dec16", name: "renee rohs", note: "Removed by owner (Dec 15)" }
     ];
     async function ensureSeedGuests(db) {
       if (seeded) return;
