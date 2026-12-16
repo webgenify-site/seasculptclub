@@ -1431,8 +1431,8 @@ html.bf-on .bf-off{display:none !important;}
 @media(min-width:1100px){.merch-one-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}.merch-one-chip{flex:1;height:38px;}}
 
 /* Holiday gift vouchers in the account page */
-.acct-code.is-holiday{position:relative;padding:0 20px 18px;border:1px solid var(--c-rule);border-radius:4px;background:#FFFDF4;box-shadow:var(--shadow-mag);margin:18px 0 12px;overflow:hidden;}
-.acct-code-msg{grid-column:1/-1;position:relative;overflow:hidden;margin:0 -20px 10px;padding:70px 20px 34px;
+.acct-code.is-holiday{position:relative;padding:18px 20px;border:1px solid var(--c-rule);border-radius:4px;background:#FFFDF4;box-shadow:var(--shadow-mag);margin:18px 0 12px;overflow:hidden;}
+.acct-code-msg{grid-column:1/-1;position:relative;overflow:hidden;margin:-18px -20px 10px;padding:70px 20px 34px;
   background:
     radial-gradient(circle at 12% 30%,#fff 0 1.6px,transparent 2.4px),radial-gradient(circle at 84% 22%,#fff 0 1.4px,transparent 2.2px),radial-gradient(circle at 26% 78%,#fff 0 1.2px,transparent 2px),
     radial-gradient(circle at 72% 64%,#fff 0 1.8px,transparent 2.6px),radial-gradient(circle at 92% 86%,#fff 0 1.2px,transparent 2px),radial-gradient(circle at 6% 62%,#fff 0 1px,transparent 1.8px),
@@ -1474,7 +1474,20 @@ html.bf-on .bf-off{display:none !important;}
 .hh-title{font-family:"Parisienne",cursive;font-weight:400;font-size:clamp(2.6rem,5.4vw,4rem);line-height:1.15;color:var(--c-ink);margin:12px 0 0;white-space:nowrap;letter-spacing:0;}
 .hh-card p{margin:0 auto;max-width:40ch;font:italic 400 clamp(1.08rem,1.6vw,1.25rem)/1.45 "Cormorant Garamond",serif;color:var(--c-ink);}
 @media (max-width:700px){.acct-hero.is-holiday{min-height:0;padding:118px 16px 44px;}.acct-hero.is-holiday .hh-a{left:4%;width:52px;top:26px;}.acct-hero.is-holiday .hh-b{display:none;}.acct-hero.is-holiday .hh-c{left:24%;width:40px;top:24px;}.acct-hero.is-holiday .hh-d{right:24%;width:50px;top:24px;}.acct-hero.is-holiday .hh-e{display:none;}.acct-hero.is-holiday .hh-f{right:3%;width:64px;top:20px;}.hh-card{padding:24px 18px 20px;}}
-.acct-hero.is-holiday::after{content:"";position:absolute;left:0;right:0;bottom:0;height:clamp(90px,12vw,160px);pointer-events:none;background:linear-gradient(180deg,rgba(195,221,244,0) 0,rgba(195,221,244,.55) 45%,#C3DDF4 100%);}
 .acct-hero.is-holiday + .acct{position:relative;}
-.acct-hero.is-holiday + .acct::before{content:"";position:absolute;left:0;right:0;top:0;height:clamp(140px,16vw,220px);pointer-events:none;z-index:0;background:linear-gradient(180deg,#C3DDF4 0,rgba(195,221,244,.85) 35%,rgba(195,221,244,0) 100%);}
+.acct-hero.is-holiday + .acct::before{content:"";position:absolute;left:0;right:0;top:-30px;height:64px;pointer-events:none;z-index:3;background:url(../assets/win-garland-thin.webp) repeat-x left top/auto 64px;filter:drop-shadow(0 4px 5px rgba(30,45,70,.18));}
 .acct-hero.is-holiday + .acct > *{position:relative;z-index:1;}
+
+/* Account: fold-out sections */
+.acct-fold h2{margin:0;}
+.acct-fold-btn{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:2px 0;border:0;background:none;cursor:pointer;color:inherit;font:inherit;text-align:left;}
+.acct-fold-icon{position:relative;flex:none;width:34px;height:34px;border:1px solid var(--c-rule);border-radius:50%;transition:background .2s ease;}
+.acct-fold-icon::before,.acct-fold-icon::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.5px;background:var(--c-navy);transform:translate(-50%,-50%);transition:transform .25s ease;}
+.acct-fold-icon::after{transform:translate(-50%,-50%) rotate(90deg);}
+.acct-fold.is-open .acct-fold-icon::after{transform:translate(-50%,-50%) rotate(0deg);}
+.acct-fold-btn:hover .acct-fold-icon{background:rgba(183,215,242,.35);}
+.acct-fold-btn:focus-visible{outline:2px solid var(--c-navy);outline-offset:4px;border-radius:4px;}
+.acct-fold-body{padding-top:14px;}
+.acct-fold-body[hidden]{display:none;}
+@media(max-width:900px){.acct-hero.is-holiday + .acct::before{height:52px;background-size:auto 52px;top:-24px;}}
+@media(max-width:600px){.acct-hero.is-holiday + .acct::before{height:42px;background-size:auto 42px;top:-20px;}}
