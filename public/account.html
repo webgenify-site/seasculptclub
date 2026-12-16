@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf95">
+<link rel="stylesheet" href="css/coastal.css?v=cf97">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/account">
@@ -69,6 +69,21 @@
 </header>
 <section class="acct-hero" aria-label="Welcome to the Club">
   <img src="assets/account-welcome-club.jpg" alt="Sea Sculpt Club. Welcome to the Club: be the first to hear about new classes, events and exclusive discounts." width="1920" height="1080" fetchpriority="high">
+<script>
+  // Holiday header (Dec 2026): shows until Jan 2, 2027 (Eastern), then the normal Welcome image comes back on its own.
+  (function () {
+    if (Date.now() >= Date.parse("2027-01-02T05:00:00Z")) return;
+    var h = document.querySelector(".acct-hero"); if (!h) return;
+    h.classList.add("is-holiday"); h.setAttribute("aria-label", "Season's greetings from Sea Sculpt Club");
+    var o = function (src, cls) { return '<img class="hh-orn ' + cls + '" src="assets/' + src + '" alt="" aria-hidden="true">'; };
+    h.innerHTML = o("win-ball-glass.webp", "hh-a") + o("win-drop-yellow.webp", "hh-b") + o("win-ball-blue.webp", "hh-c") +
+      o("win-bow-bulb.webp", "hh-d") + o("win-drop-yellow.webp", "hh-e") + o("win-bow.webp", "hh-f") +
+      '<div class="hh-card"><span class="hol-eyebrow">Season&rsquo;s greetings</span>' +
+      '<h2 class="hh-title">Merry Christmas</h2><span class="hol-rule"></span>' +
+      '<p>We hope you have a happy holiday season. Thank you so much for being a part of the Sea Sculpt community.</p>' +
+      '<span class="hol-sign">With love, Sea Sculpt Club</span></div>';
+  })();
+</script>
 </section>
 <main class="acct">
   <div class="acct-wrap">

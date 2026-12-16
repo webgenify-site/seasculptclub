@@ -1453,3 +1453,24 @@ html.bf-on .bf-off{display:none !important;}
 .hol-sign{display:block;margin-top:14px;font:500 .62rem/1 "Jost",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(61,103,137,.8);}
 .is-holiday .cl-label{color:var(--c-navy);}
 @media (max-width:640px){.acct-code-msg{padding:92px 16px 28px;}.hol-orn-a{right:14px;top:22px;width:52px;}.hol-orn-b{left:14px;top:26px;width:36px;}.hol-orn-c{right:84px;top:30px;width:18px;}.hol-card{padding:20px 16px 18px;}.hol-title{font-size:2.35rem;white-space:nowrap;}}
+
+/* Holiday account header (until Jan 2, 2027; switched by a script in account.html) */
+.acct-hero.is-holiday{position:relative;overflow:hidden;line-height:normal;display:flex;align-items:center;justify-content:center;min-height:clamp(360px,34vw,460px);padding:104px 20px 52px;
+  background:
+    radial-gradient(circle at 8% 40%,#fff 0 2px,transparent 3px),radial-gradient(circle at 18% 80%,#fff 0 1.6px,transparent 2.6px),radial-gradient(circle at 33% 28%,#fff 0 1.4px,transparent 2.4px),
+    radial-gradient(circle at 64% 76%,#fff 0 2px,transparent 3px),radial-gradient(circle at 78% 36%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 90% 70%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 48% 90%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 96% 22%,#fff 0 1.2px,transparent 2px),
+    radial-gradient(ellipse 60% 50% at 50% 110%,rgba(255,255,255,.9),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,253,244,.05) 50%,rgba(255,253,244,.5)),
+    repeating-linear-gradient(90deg,#D8E9F7 0 56px,#F4F9FD 56px 112px);}
+.acct-hero.is-holiday .hh-orn{position:absolute;display:block;top:0;height:auto;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(30,45,70,.18));}
+.acct-hero.is-holiday .hh-a{left:6%;width:78px;top:34px;}
+.acct-hero.is-holiday .hh-b{left:17%;width:30px;top:40px;}
+.acct-hero.is-holiday .hh-c{left:25%;width:58px;top:30px;}
+.acct-hero.is-holiday .hh-d{right:22%;width:74px;top:30px;}
+.acct-hero.is-holiday .hh-e{right:15%;width:26px;top:44px;}
+.acct-hero.is-holiday .hh-f{right:4%;width:96px;top:26px;}
+.hh-card{position:relative;z-index:1;width:100%;max-width:540px;text-align:center;background:rgba(255,253,244,.86);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.95);border-radius:4px;padding:30px 34px 26px;box-shadow:0 1px 2px rgba(30,58,85,.06),0 18px 36px -20px rgba(30,58,85,.34);}
+.hh-title{font-family:"Parisienne",cursive;font-weight:400;font-size:clamp(2.6rem,5.4vw,4rem);line-height:1.15;color:var(--c-ink);margin:12px 0 0;white-space:nowrap;letter-spacing:0;}
+.hh-card p{margin:0 auto;max-width:40ch;font:italic 400 clamp(1.08rem,1.6vw,1.25rem)/1.45 "Cormorant Garamond",serif;color:var(--c-ink);}
+@media (max-width:700px){.acct-hero.is-holiday{min-height:0;padding:118px 16px 44px;}.acct-hero.is-holiday .hh-a{left:4%;width:52px;top:26px;}.acct-hero.is-holiday .hh-b{display:none;}.acct-hero.is-holiday .hh-c{left:24%;width:40px;top:24px;}.acct-hero.is-holiday .hh-d{right:24%;width:50px;top:24px;}.acct-hero.is-holiday .hh-e{display:none;}.acct-hero.is-holiday .hh-f{right:3%;width:64px;top:20px;}.hh-card{padding:24px 18px 20px;}}
