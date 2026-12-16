@@ -1474,3 +1474,7 @@ html.bf-on .bf-off{display:none !important;}
 .hh-title{font-family:"Parisienne",cursive;font-weight:400;font-size:clamp(2.6rem,5.4vw,4rem);line-height:1.15;color:var(--c-ink);margin:12px 0 0;white-space:nowrap;letter-spacing:0;}
 .hh-card p{margin:0 auto;max-width:40ch;font:italic 400 clamp(1.08rem,1.6vw,1.25rem)/1.45 "Cormorant Garamond",serif;color:var(--c-ink);}
 @media (max-width:700px){.acct-hero.is-holiday{min-height:0;padding:118px 16px 44px;}.acct-hero.is-holiday .hh-a{left:4%;width:52px;top:26px;}.acct-hero.is-holiday .hh-b{display:none;}.acct-hero.is-holiday .hh-c{left:24%;width:40px;top:24px;}.acct-hero.is-holiday .hh-d{right:24%;width:50px;top:24px;}.acct-hero.is-holiday .hh-e{display:none;}.acct-hero.is-holiday .hh-f{right:3%;width:64px;top:20px;}.hh-card{padding:24px 18px 20px;}}
+.acct-hero.is-holiday::after{content:"";position:absolute;left:0;right:0;bottom:0;height:clamp(90px,12vw,160px);pointer-events:none;background:linear-gradient(180deg,rgba(195,221,244,0) 0,rgba(195,221,244,.55) 45%,#C3DDF4 100%);}
+.acct-hero.is-holiday + .acct{position:relative;}
+.acct-hero.is-holiday + .acct::before{content:"";position:absolute;left:0;right:0;top:0;height:clamp(140px,16vw,220px);pointer-events:none;z-index:0;background:linear-gradient(180deg,#C3DDF4 0,rgba(195,221,244,.85) 35%,rgba(195,221,244,0) 100%);}
+.acct-hero.is-holiday + .acct > *{position:relative;z-index:1;}
