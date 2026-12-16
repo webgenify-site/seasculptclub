@@ -1431,8 +1431,8 @@ html.bf-on .bf-off{display:none !important;}
 @media(min-width:1100px){.merch-one-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}.merch-one-chip{flex:1;height:38px;}}
 
 /* Holiday gift vouchers in the account page */
-.acct-code.is-holiday{position:relative;padding:18px 20px;border:1px solid var(--c-rule);border-radius:4px;background:#FFFDF4;box-shadow:var(--shadow-mag);margin:18px 0 12px;overflow:hidden;}
-.acct-code-msg{grid-column:1/-1;position:relative;overflow:hidden;margin:-18px -20px 10px;padding:70px 20px 34px;
+.acct-code.is-holiday{display:block;position:relative;padding:0;border:1px solid var(--c-rule);border-radius:4px;background:#FFFDF4;box-shadow:var(--shadow-mag);margin:18px 0 12px;overflow:hidden;}
+.acct-code-msg{grid-column:1/-1;position:relative;overflow:hidden;margin:0;padding:70px 20px 34px;
   background:
     radial-gradient(circle at 12% 30%,#fff 0 1.6px,transparent 2.4px),radial-gradient(circle at 84% 22%,#fff 0 1.4px,transparent 2.2px),radial-gradient(circle at 26% 78%,#fff 0 1.2px,transparent 2px),
     radial-gradient(circle at 72% 64%,#fff 0 1.8px,transparent 2.6px),radial-gradient(circle at 92% 86%,#fff 0 1.2px,transparent 2px),radial-gradient(circle at 6% 62%,#fff 0 1px,transparent 1.8px),
@@ -1491,3 +1491,9 @@ html.bf-on .bf-off{display:none !important;}
 .acct-fold-body[hidden]{display:none;}
 @media(max-width:900px){.acct-hero.is-holiday + .acct::before{height:52px;background-size:auto 52px;top:-24px;}}
 @media(max-width:600px){.acct-hero.is-holiday + .acct::before{height:42px;background-size:auto 42px;top:-20px;}}
+
+.hol-gift{font:500 clamp(1.5rem,3vw,1.8rem)/1.1 "Cormorant Garamond",serif;font-variant-numeric:lining-nums;font-feature-settings:"lnum";color:var(--c-ink);letter-spacing:.01em;}
+.hol-code{display:inline-flex;align-items:center;gap:10px;margin:12px 0 0;padding:7px 8px 7px 16px;border:1px dashed rgba(61,103,137,.45);border-radius:999px;background:#fff;}
+.hol-code span{font:500 .98rem/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--c-ink);}
+.hol-code .acct-copy{margin:0;}
+.hol-card .hol-fine{margin:12px 0 0;font:400 .84rem/1.4 "Jost",sans-serif;font-style:normal;color:rgba(30,58,85,.75);}

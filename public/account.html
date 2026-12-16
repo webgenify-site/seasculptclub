@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf103">
+<link rel="stylesheet" href="css/coastal.css?v=cf105">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/account">
@@ -286,22 +286,25 @@
     $("acctEmailShown").textContent = d.user.email;
     lastData = d; renderBday(d.user.birthday || ""); renderSettings(d.user);
 
-    function holidayBanner(msg) {
-      var rest = String(msg).replace(/^\s*Merry Christmas!?\s*/i, "");
-      return '<div class="acct-code-msg">' +
+    function holidayVoucher(c) {
+      var n = c.left, by = c.expiring ? fmtDate(c.expiring.expiresAt).replace(/,\s*\d{4}$/, "") : "";
+      return '<div class="acct-code is-holiday"><div class="acct-code-msg">' +
         '<span class="hol-garland" aria-hidden="true"></span>' +
         '<img class="hol-orn hol-orn-a" src="assets/win-bow-bulb.webp" alt="" aria-hidden="true">' +
         '<img class="hol-orn hol-orn-b" src="assets/win-ball-blue.webp" alt="" aria-hidden="true">' +
         '<img class="hol-orn hol-orn-c" src="assets/win-drop-yellow.webp" alt="" aria-hidden="true">' +
-        '<div class="hol-card"><span class="hol-eyebrow">Season&rsquo;s greetings</span>' +
+        '<div class="hol-card"><span class="hol-eyebrow">A gift for you</span>' +
         '<div class="hol-title">Merry Christmas</div><span class="hol-rule"></span>' +
-        '<p>' + esc(rest) + '</p><span class="hol-sign">With love, Sea Sculpt Club</span></div></div>';
+        '<div class="hol-gift">' + (n === 1 ? "1 free class" : n + " free classes") + '</div>' +
+        '<div class="hol-code"><span>' + esc(c.code) + '</span><button type="button" class="acct-copy" data-code="' + esc(c.code) + '">Copy</button></div>' +
+        '<p class="hol-fine">' + (by ? "Book by " + esc(by) + " · " : "") + "Up to $35 per class" + (c.credits > 1 ? " · Share one with your Pinkmas guest" : "") + '</p>' +
+        '<span class="hol-sign">With love, Sea Sculpt Club</span></div></div></div>';
     }
     var codes = (d.codes || []).slice().sort(function (a, b) { return (b.holiday && b.left ? 1 : 0) - (a.holiday && a.left ? 1 : 0); });
     $("acctCodes").innerHTML = codes.length ? codes.map(function (c) {
       var pct = c.credits ? Math.round((c.left / c.credits) * 100) : 0;
-      return '<div class="acct-code' + (c.left ? "" : " is-empty") + (c.holiday ? " is-holiday" : "") + '">' +
-        (c.message && !document.querySelector('.acct-hero.is-holiday') ? holidayBanner(c.message) : '') +
+      if (c.holiday && c.left) return holidayVoucher(c);
+      return '<div class="acct-code' + (c.left ? "" : " is-empty") + '">' +
         '<div class="acct-code-main"><span class="cl-label">' + (c.holiday ? "Holiday gift" : c.kind === "pack" ? "Class code" : "eGift card") + '</span>' +
         '<strong>' + esc(c.name) + '</strong>' +
         '<span class="acct-code-id">' + esc(c.code) + ' <button type="button" class="acct-copy" data-code="' + esc(c.code) + '">Copy</button></span>' +
