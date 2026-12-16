@@ -163,7 +163,7 @@
 
       <div class="acct-section acct-rewards" id="acctRewardsWrap" hidden>
         <h2>Your rewards</h2>
-        <p class="acct-hint" style="margin-top:0">Every 5th class you book, you get to <strong>bring a friend free</strong> and get <strong>10% off a merch order</strong>.</p>
+        <p class="acct-hint" style="margin-top:0">Every 5th class you book, you get to <strong>bring a friend free</strong> (up to a $35 value; for 2-hour events, just pay the difference) and get <strong>10% off a merch order</strong>.</p>
         <div id="acctRewards"></div>
       </div>
 
@@ -362,7 +362,7 @@
       var passes = (L.passes || []).filter(function (p) { return !p.used; });
       var out = head;
       if (passes.length) out += passes.map(function (p) {
-        return '<div class="rw-card"><span class="rw-tag">Free friend pass</span><span class="rw-code">' + esc(p.code) + '</span><span class="rw-how">Your ' + p.milestone + 'th-class reward. Book 2 spots and enter this code at checkout to cover your friend&rsquo;s class.</span></div>';
+        return '<div class="rw-card"><span class="rw-tag">Free friend pass</span><span class="rw-code">' + esc(p.code) + '</span><span class="rw-how">Your ' + p.milestone + 'th-class reward. Book 2 spots and enter this code at checkout to cover your friend&rsquo;s class (up to $35; for 2-hour events, just pay the difference).</span></div>';
       }).join("");
       if (L.merchLeft > 0) out += '<div class="rw-card"><span class="rw-tag">' + L.merchPct + '% off merch</span><span class="rw-how">Applied automatically to your next merch order when you&rsquo;re signed in' + (L.merchLeft > 1 ? " (" + L.merchLeft + " rewards ready)" : "") + '. <a href="merch.html">Shop merch &rarr;</a></span></div>';
       var usedN = (L.passes || []).length - passes.length;

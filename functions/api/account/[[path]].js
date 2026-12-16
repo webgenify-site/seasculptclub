@@ -404,6 +404,22 @@ async function me(request, env, db) {
   }
   reservations.sort((a, b) => (a.upcoming === b.upcoming ? (a.upcoming ? 1 : -1) * String(a.date || "").localeCompare(String(b.date || "")) : a.upcoming ? -1 : 1));
 
+  // Owner asked (Dec 16): put a holiday voucher on her own account (Amanda Cavadas) so she can see it.
+  if (email === "seasculptclub@gmail.com" && await db.addIfNew("seedvoucher/owner-preview-v1", { at: new Date().toISOString() })) {
+    try {
+      const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rb = crypto.getRandomValues(new Uint8Array(8)); let x = "";
+      for (let i = 0; i < 8; i++) x += A[rb[i] % A.length];
+      const code = `SSC-${x.slice(0, 4)}-${x.slice(4)}`;
+      await db.set("giftcodes/" + code, {
+        code, kind: "pack", credits: 1, creditValue: 3500, maxPerBooking: 1, uses: [], holds: {}, expiring: { n: 1, expiresAt: "2027-02-23T04:59:59.000Z" }, ownerEmail: null,
+        toName: "Amanda Cavadas", toEmail: email, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
+        giftName: "Merry Christmas! 1 free class", holiday: true,
+        message: "Merry Christmas! We hope you have a happy holiday season. Thank you so much for being a part of the Sea Sculpt community.",
+        createdAt: new Date().toISOString(), compedByOwner: true
+      });
+      await db.set("seedvoucher/owner-preview-v1", { at: new Date().toISOString(), code });
+    } catch (e) { console.error("Owner preview voucher failed:", e && e.message); }
+  }
   const codes = (await db.search("giftcodes/", email))
     .filter((c) => c && !c.test && (cleanEmail(c.toEmail) === email || cleanEmail(c.ownerEmail) === email))
     .map(codeSummary)
