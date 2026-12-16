@@ -11,7 +11,7 @@
 // Data lives in the same D1 "records" table as bookings (keys: users/, acctlogin/, acctsess/, acctrl/).
 
 const LINK_MINUTES = 20;
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 365; // stay signed in for a year; each visit pushes it out again
 const COOKIE = "ssc_session";
 const CREDIT_VALUE = 3500;
 
@@ -369,9 +369,24 @@ async function currentEmail(request, db) {
   return s && s.exp > Date.now() ? s.email : null;
 }
 
+// Rolling sign-in: each visit (at most once a day) resets the year, so regulars never get signed out.
+async function refreshSession(request, db) {
+  try {
+    const token = cookieValue(request, COOKIE);
+    if (!token || token.length > 100) return null;
+    const key = "acctsess/" + (await hash(token)), s = await db.get(key);
+    if (!s || s.exp <= Date.now()) return null;
+    const full = Date.now() + SESSION_DAYS * 864e5;
+    if (full - s.exp < 864e5) return null;
+    await db.set(key, { ...s, exp: full });
+    return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+  } catch (e) { return null; }
+}
+
 async function me(request, env, db) {
   const email = await currentEmail(request, db);
   if (!email) return json(401, { error: "Not signed in" });
+  const refreshedCookie = await refreshSession(request, db);
   const user = (await db.get("users/" + email)) || { email, name: "" };
   const today = todayET();
 
@@ -440,7 +455,7 @@ async function me(request, env, db) {
     user: { email, name, phone, birthday: user.birthday || "", hasPassword: !!user.password, since: user.createdAt || null,
       comms: user.comms ? { email: user.comms.email !== false, sms: !!user.comms.sms, smsReminders: user.comms.smsReminders != null ? !!user.comms.smsReminders : !!user.comms.sms, smsOffers: user.comms.smsOffers != null ? !!user.comms.smsOffers : !!user.comms.sms } : { email: true, sms: false, smsReminders: false, smsOffers: false }, emergency: user.emergency || null },
     reservations, codes, giftsSent, purchases, merch, preorders, creditValue: CREDIT_VALUE
-  });
+  }, refreshedCookie ? { "Set-Cookie": refreshedCookie } : {});
 }
 
 // ---------- cancellations ----------
