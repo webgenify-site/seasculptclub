@@ -1,3 +1,4 @@
+var PINKMAS_EXPIRES = "2027-01-17T04:59:59.000Z";
 // ---- Accounts: every buyer gets a Sea Sculpt Club account (signs in at /account with an email link) ----
 async function ensureAccountForBooking(db, booking, env) {
   try {
@@ -763,7 +764,7 @@ var require_giftcodes = __commonJS({
     }
     function emptyReason(rec) {
       if (rec.expiring && expiredLost(rec) && rec.credits - used(rec) - expiredLost(rec) <= 0) {
-        return "The extra class on this code expired on " + new Date(rec.expiring.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" }) + ".";
+        return (rec.holiday ? "This holiday class code expired on " : "The extra class on this code expired on ") + new Date(rec.expiring.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" }) + ".";
       }
       return rec.kind === "pack" ? "This class code has already been fully used." : "This eGift code has already been fully used.";
     }
@@ -3034,7 +3035,7 @@ var require_admin_bookings = __commonJS({
             const b = crypto.getRandomValues(new Uint8Array(8)); let x = ""; for (let i = 0; i < 8; i++) x += A[b[i] % A.length];
             const code = `SSC-${x.slice(0, 4)}-${x.slice(4)}`, n = Math.min(v.spots, 10);
             await db.setJSON("giftcodes/" + code, {
-              code, kind: "pack", credits: n, creditValue: 3500, maxPerBooking: n, uses: [], holds: {}, expiring: null, ownerEmail: null,
+              code, kind: "pack", credits: n, creditValue: 3500, maxPerBooking: n, uses: [], holds: {}, expiring: { n, expiresAt: PINKMAS_EXPIRES }, ownerEmail: null,
               toName: v.name, toEmail: em, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
               giftName: n === 1 ? "Merry Christmas! 1 free class" : `Merry Christmas! ${n} free classes`, holiday: true,
               message: "Merry Christmas! We hope you have a happy holiday season. Thank you so much for being a part of the Sea Sculpt community.",
@@ -3045,6 +3046,19 @@ var require_admin_bookings = __commonJS({
           await db.setJSON("seedvoucher/pinkmas-v1", { at: new Date().toISOString(), made });
         }
       } catch (e) { console.error("Seed vouchers failed:", e && e.message); }
+      // Owner asked (Dec 16): holiday vouchers expire in one month, end of day Jan 16 (Eastern).
+      try {
+        if (!await db.get("seedvoucher/pinkmas-expiry-v1")) {
+          const upd = [];
+          for (const b of (await db.list({ prefix: "giftcodes/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || !r.holiday || (r.expiring && r.expiring.expiresAt === PINKMAS_EXPIRES)) continue;
+            r.expiring = { n: r.credits || 1, expiresAt: PINKMAS_EXPIRES };
+            await db.setJSON(b.key, r); upd.push(r.code);
+          }
+          await db.setJSON("seedvoucher/pinkmas-expiry-v1", { at: new Date().toISOString(), upd });
+        }
+      } catch (e) { console.error("Voucher expiry failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
       for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }, { from: "porta-dec16", to: "newyear-jan2", name: "justine colucci", marker: "seedmove/justine-newyear" }]) {
         try {

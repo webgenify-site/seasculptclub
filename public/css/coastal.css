@@ -1452,4 +1452,4 @@ html.bf-on .bf-off{display:none !important;}
 .is-holiday .acct-big{color:#3A73A1;}
 .is-holiday .acct-bar{background:#e9eef2;}
 .is-holiday .acct-bar i{background:linear-gradient(90deg,#b8892c,#f3dc94 50%,#d4ad4f);}
-@media (max-width:640px){.acct-code-msg{padding:74px 18px 26px;}.hol-orns{right:auto;left:50%;transform:translateX(-50%);width:110px;}.hol-title{font-size:1.8rem;}.hol-flake.f1{right:20px;top:18px;}.hol-flake.f2{left:22px;right:auto;top:26px;bottom:auto;}.hol-flake.f3{left:auto;right:64px;top:auto;bottom:30px;}.hol-spark.s1{right:auto;left:70px;top:16px;}.hol-flake.f4{display:none;}}
+@media (max-width:640px){.acct-code-msg{padding:74px 18px 26px;}.hol-orns{right:auto;left:50%;transform:translateX(-50%);width:110px;}.hol-title{font-size:1.8rem;}.hol-flake.f1{right:20px;top:18px;}.hol-flake.f2{left:22px;right:auto;top:26px;bottom:auto;}.hol-flake.f3{display:none;}.hol-spark.s1{right:auto;left:70px;top:16px;}.hol-flake.f4{display:none;}}
