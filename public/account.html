@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf93">
+<link rel="stylesheet" href="css/coastal.css?v=cf94">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/account">
@@ -252,23 +252,15 @@
     lastData = d; renderBday(d.user.birthday || ""); renderSettings(d.user);
 
     function holidayBanner(msg) {
-      var m = String(msg), title = "", rest = m;
-      var mm = m.match(/^\s*(Merry Christmas!?)\s*/i);
-      if (mm) { title = "Merry Christmas!"; rest = m.slice(mm[0].length); }
-      var flake = function (cls) { return '<svg class="hol-flake ' + cls + '" viewBox="0 0 40 40" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M20 3v34M5.3 11.5l29.4 17M5.3 28.5l29.4-17"/><path d="M15 6l5 5 5-5M15 34l5-5 5 5M5 17l7 3-1 6M35 17l-7 3 1 6M5 23l7-3M35 23l-7-3"/></g></svg>'; };
-      var holly = '<svg class="hol-holly" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l4.9 11.2L37 14.3l-9.2 8 2.8 12L20 28.2 9.4 34.3l2.8-12-9.2-8 12.1-1.1z" fill="url(#hgold)"/><defs><linearGradient id="hgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc94"/><stop offset=".55" stop-color="#d4ad4f"/><stop offset="1" stop-color="#b8892c"/></linearGradient></defs></svg>';
-      var orn = '<svg class="hol-orns" viewBox="0 0 120 70" aria-hidden="true">' +
-        '<defs><radialGradient id="og" cx=".35" cy=".35"><stop offset="0" stop-color="#fbeab0"/><stop offset=".6" stop-color="#d9b24f"/><stop offset="1" stop-color="#a87f24"/></radialGradient>' +
-        '<radialGradient id="os" cx=".35" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#c9d3dc"/><stop offset="1" stop-color="#8e9ba8"/></radialGradient>' +
-        '<radialGradient id="ob" cx=".35" cy=".35"><stop offset="0" stop-color="#9cc4e4"/><stop offset=".6" stop-color="#3A73A1"/><stop offset="1" stop-color="#12314F"/></radialGradient></defs>' +
-        '<path d="M22 0v30M60 0v16M96 0v38" stroke="#b9c3cc" stroke-width="1.2"/>' +
-        '<rect x="19" y="29" width="6" height="4" rx="1" fill="#c9a96a"/><circle cx="22" cy="42" r="10" fill="url(#os)"/>' +
-        '<rect x="57" y="15" width="6" height="4" rx="1" fill="#c9a96a"/><circle cx="60" cy="27" r="9" fill="url(#og)"/>' +
-        '<rect x="93" y="37" width="6" height="4" rx="1" fill="#c9a96a"/><circle cx="96" cy="50" r="11" fill="url(#ob)"/><path d="M86 50h20" stroke="#e2c46c" stroke-width="1.8"/></svg>';
-      var sparkle = flake("f1") + flake("f2") + flake("f3") + flake("f4") + flake("f5") + '<span class="hol-spark s1">&#10022;</span><span class="hol-spark s2">&#10022;</span><span class="hol-spark s3">&#10023;</span>';
-      return '<div class="acct-code-msg">' + orn + sparkle +
-        (title ? '<div class="hol-title">' + holly + '<span>' + title + '</span></div>' : '') +
-        '<p>' + esc(rest) + '</p></div>';
+      var rest = String(msg).replace(/^\s*Merry Christmas!?\s*/i, "");
+      return '<div class="acct-code-msg">' +
+        '<span class="hol-garland" aria-hidden="true"></span>' +
+        '<img class="hol-orn hol-orn-a" src="assets/win-bow-bulb.webp" alt="" aria-hidden="true">' +
+        '<img class="hol-orn hol-orn-b" src="assets/win-ball-blue.webp" alt="" aria-hidden="true">' +
+        '<img class="hol-orn hol-orn-c" src="assets/win-drop-yellow.webp" alt="" aria-hidden="true">' +
+        '<div class="hol-card"><span class="hol-eyebrow">Season&rsquo;s greetings</span>' +
+        '<div class="hol-title">Merry Christmas</div><span class="hol-rule"></span>' +
+        '<p>' + esc(rest) + '</p><span class="hol-sign">With love, Sea Sculpt Club</span></div></div>';
     }
     var codes = (d.codes || []).slice().sort(function (a, b) { return (b.holiday && b.left ? 1 : 0) - (a.holiday && a.left ? 1 : 0); });
     $("acctCodes").innerHTML = codes.length ? codes.map(function (c) {
