@@ -1,4 +1,4 @@
-var PINKMAS_EXPIRES = "2027-01-25T04:59:59.000Z";
+var PINKMAS_EXPIRES = "2027-02-23T04:59:59.000Z";
 // ---- Accounts: every buyer gets a Sea Sculpt Club account (signs in at /account with an email link) ----
 async function ensureAccountForBooking(db, booking, env) {
   try {
@@ -3046,9 +3046,9 @@ var require_admin_bookings = __commonJS({
           await db.setJSON("seedvoucher/pinkmas-v1", { at: new Date().toISOString(), made });
         }
       } catch (e) { console.error("Seed vouchers failed:", e && e.message); }
-      // Owner asked (Dec 16): holiday vouchers expire end of day Jan 24 (Eastern).
+      // Owner asked (Dec 16): holiday vouchers expire end of day Feb 22 (Eastern).
       try {
-        if (!await db.get("seedvoucher/pinkmas-expiry-v2")) {
+        if (!await db.get("seedvoucher/pinkmas-expiry-v3")) {
           const upd = [];
           for (const b of (await db.list({ prefix: "giftcodes/" })).blobs) {
             const r = await db.get(b.key);
@@ -3056,7 +3056,7 @@ var require_admin_bookings = __commonJS({
             r.expiring = { n: r.credits || 1, expiresAt: PINKMAS_EXPIRES };
             await db.setJSON(b.key, r); upd.push(r.code);
           }
-          await db.setJSON("seedvoucher/pinkmas-expiry-v2", { at: new Date().toISOString(), upd });
+          await db.setJSON("seedvoucher/pinkmas-expiry-v3", { at: new Date().toISOString(), upd });
         }
       } catch (e) { console.error("Voucher expiry failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
