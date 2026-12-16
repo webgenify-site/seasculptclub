@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
-<link rel="stylesheet" href="css/coastal.css?v=cf89">
+<link rel="stylesheet" href="css/coastal.css?v=cf90">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sea Sculpt Club">
 <meta property="og:url" content="https://seasculptclub.com/account">
@@ -257,11 +257,12 @@
     $("acctEmailShown").textContent = d.user.email;
     lastData = d; renderBday(d.user.birthday || ""); renderSettings(d.user); loadCards();
 
-    var codes = d.codes || [];
+    var codes = (d.codes || []).slice().sort(function (a, b) { return (b.holiday && b.left ? 1 : 0) - (a.holiday && a.left ? 1 : 0); });
     $("acctCodes").innerHTML = codes.length ? codes.map(function (c) {
       var pct = c.credits ? Math.round((c.left / c.credits) * 100) : 0;
-      return '<div class="acct-code' + (c.left ? "" : " is-empty") + '">' +
-        '<div class="acct-code-main"><span class="cl-label">' + (c.kind === "pack" ? "Class code" : "eGift card") + '</span>' +
+      return '<div class="acct-code' + (c.left ? "" : " is-empty") + (c.holiday ? " is-holiday" : "") + '">' +
+        (c.message ? '<p class="acct-code-msg">' + esc(c.message) + '</p>' : '') +
+        '<div class="acct-code-main"><span class="cl-label">' + (c.holiday ? "Holiday gift" : c.kind === "pack" ? "Class code" : "eGift card") + '</span>' +
         '<strong>' + esc(c.name) + '</strong>' +
         '<span class="acct-code-id">' + esc(c.code) + ' <button type="button" class="acct-copy" data-code="' + esc(c.code) + '">Copy</button></span>' +
         (c.fromName ? '<span class="acct-sub">From ' + esc(c.fromName) + '</span>' : '') +
@@ -270,7 +271,7 @@
         '<span class="acct-bar"><i style="width:' + pct + '%"></i></span></div>' +
         '<p class="acct-code-note">' +
           (c.expiring ? "Book " + c.expiring.n + (c.expiring.n === 1 ? " class" : " classes") + " by " + esc(fmtDate(c.expiring.expiresAt)) + ". " : "") +
-          (c.left ? (c.shareable ? "Never expires. Share it with friends. " : "For you only, one class per booking. ") + "Class packs are for 45-minute classes at Wave Resort; each class covers up to $35 (packs bought before Dec 3 cover up to $39). For 2-hour events, just pay the difference." : "All classes on this code have been used.") +
+          (c.left && c.holiday ? "Good for a free class (up to $35). Never expires" + (c.credits > 1 ? ", and you can share the extra class with your Pinkmas guest" : "") + ". For 2-hour events, just pay the difference." : c.left ? (c.shareable ? "Never expires. Share it with friends. " : "For you only, one class per booking. ") + "Class packs are for 45-minute classes at Wave Resort; each class covers up to $35 (packs bought before Dec 3 cover up to $39). For 2-hour events, just pay the difference." : "All classes on this code have been used.") +
         '</p></div>';
     }).join("") : '<p class="acct-empty">No class packs or eGift cards yet. <a href="buy.html">See packs, eGift cards &amp; the new member deal &rarr;</a></p>';
     if (codes.some(function (c) { return c.left; })) $("acctCodes").insertAdjacentHTML("beforeend", '<p class="acct-hint">To book with a code: add a class to your cart, then enter the code at checkout.</p>');

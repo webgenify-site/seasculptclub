@@ -97,7 +97,9 @@ function codeSummary(rec) {
     expired: expiredLost(rec, t),
     shareable: !rec.ownerEmail,
     fromName: rec.kind === "pack" ? "" : rec.fromName || "",
-    createdAt: rec.createdAt || null
+    createdAt: rec.createdAt || null,
+    message: rec.message || "",
+    holiday: !!rec.holiday
   };
 }
 

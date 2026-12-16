@@ -3008,6 +3008,43 @@ var require_admin_bookings = __commonJS({
           giftName: "Free spot: Holiday Spritz & Sculpt (one use)", createdAt: new Date().toISOString(), compedByOwner: true
         }, { onlyIfNew: true });
       } catch (e) { console.error("Seed code failed:", e && e.message); }
+      // Holiday thank-you: everyone who came to Pinkmas gets 1 free class per spot they booked, shown in their account.
+      try {
+        if (!(await db.get("seedvoucher/pinkmas-v1"))) {
+          const per = {};
+          for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(b.key);
+            if (!r || r.status !== "paid" || r.livemode === false) continue;
+            const em = String(r.purchaser && r.purchaser.email || "").trim().toLowerCase();
+            if (!em || em === "seasculptclub@gmail.com") continue;
+            for (const it of r.items || []) {
+              if (it.catalogId !== "wave-dec12" || it.cancelled) continue;
+              per[em] = per[em] || { name: r.purchaser.name || "", spots: 0 };
+              per[em].spots += +it.spots || 1;
+            }
+          }
+          // Owner's preview: Amanda Cavadas gets one too, at the email on her own booking.
+          for (const bk of (await db.list({ prefix: "bookings/" })).blobs) {
+            const r = await db.get(bk.key);
+            const nm = String(r && r.purchaser && r.purchaser.name || "").trim().toLowerCase(), em = String(r && r.purchaser && r.purchaser.email || "").trim().toLowerCase();
+            if (nm === "amanda cavadas" && em && em !== "seasculptclub@gmail.com" && !per[em]) { per[em] = { name: r.purchaser.name, spots: 1 }; break; }
+          }
+          const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", made = [];
+          for (const [em, v] of Object.entries(per)) {
+            const b = crypto.getRandomValues(new Uint8Array(8)); let x = ""; for (let i = 0; i < 8; i++) x += A[b[i] % A.length];
+            const code = `SSC-${x.slice(0, 4)}-${x.slice(4)}`, n = Math.min(v.spots, 10);
+            await db.setJSON("giftcodes/" + code, {
+              code, kind: "pack", credits: n, creditValue: 3500, maxPerBooking: n, uses: [], holds: {}, expiring: null, ownerEmail: null,
+              toName: v.name, toEmail: em, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
+              giftName: n === 1 ? "Merry Christmas! 1 free class" : `Merry Christmas! ${n} free classes`, holiday: true,
+              message: "Merry Christmas! We hope you have a happy holiday season. Thank you so much for being a part of the Sea Sculpt community.",
+              createdAt: new Date().toISOString(), compedByOwner: true
+            }, { onlyIfNew: true });
+            made.push({ email: em, code, n });
+          }
+          await db.setJSON("seedvoucher/pinkmas-v1", { at: new Date().toISOString(), made });
+        }
+      } catch (e) { console.error("Seed vouchers failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
       for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }, { from: "porta-dec16", to: "newyear-jan2", name: "justine colucci", marker: "seedmove/justine-newyear" }]) {
         try {

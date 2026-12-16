@@ -1429,3 +1429,7 @@ html.bf-on .bf-off{display:none !important;}
 .merch-one-chip{display:grid;place-items:center;min-width:46px;height:40px;padding:0 16px;border:1.5px solid rgba(18,49,79,.3);border-radius:999px;font:500 .85rem/1 "Jost",sans-serif;color:#12314F;background:#fff;}
 .merch-info .cl-btn.merch-add-btn{width:100%;align-self:stretch;}
 @media(min-width:1100px){.merch-one-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}.merch-one-chip{flex:1;height:38px;}}
+
+/* Holiday gift vouchers in the account page */
+.acct-code.is-holiday{padding:16px;border:1.5px solid #c0392b33;border-radius:14px;background:linear-gradient(180deg,#fff7f7 0,#fff 60%);margin:14px 0 10px;}
+.acct-code-msg{grid-column:1/-1;margin:0 0 10px;padding:10px 14px;border-radius:10px;background:#fdecec;color:#8e2a20;font:500 .95rem/1.45 "Jost",sans-serif;}
