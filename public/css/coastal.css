@@ -1460,8 +1460,7 @@ html.bf-on .bf-off{display:none !important;}
     radial-gradient(circle at 8% 40%,#fff 0 2px,transparent 3px),radial-gradient(circle at 18% 80%,#fff 0 1.6px,transparent 2.6px),radial-gradient(circle at 33% 28%,#fff 0 1.4px,transparent 2.4px),
     radial-gradient(circle at 64% 76%,#fff 0 2px,transparent 3px),radial-gradient(circle at 78% 36%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 90% 70%,#fff 0 2px,transparent 3px),
     radial-gradient(circle at 48% 90%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 96% 22%,#fff 0 1.2px,transparent 2px),
-    radial-gradient(ellipse 60% 50% at 50% 110%,rgba(255,255,255,.9),transparent 70%),
-    linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,253,244,.05) 50%,rgba(255,253,244,.5)),
+    linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),
     repeating-linear-gradient(90deg,#D8E9F7 0 56px,#F4F9FD 56px 112px);}
 .acct-hero.is-holiday .hh-orn{position:absolute;display:block;top:0;height:auto;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(30,45,70,.18));}
 .acct-hero.is-holiday .hh-a{left:6%;width:78px;top:34px;}
@@ -1494,9 +1493,6 @@ html.bf-on .bf-off{display:none !important;}
 .hol-code span{font:500 .98rem/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--c-ink);}
 .hol-code .acct-copy{margin:0;}
 .hol-card .hol-fine{margin:12px 0 0;font:400 .84rem/1.4 "Jost",sans-serif;font-style:normal;color:rgba(30,58,85,.75);}
-.acct-hero.is-holiday::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-1px;height:30px;pointer-events:none;
-  background:
-    radial-gradient(18px 12px at 18px 100%,#fff 98%,transparent) 0 100%/37px 14px repeat-x,
-    radial-gradient(30px 16px at 40px 100%,rgba(255,255,255,.95) 98%,transparent) 11px 100%/83px 20px repeat-x,
-    linear-gradient(#fff,#fff) 0 100%/100% 6px no-repeat;
-  filter:drop-shadow(0 -2px 3px rgba(120,160,200,.25));}
+/* Account page: soft blue & white cabana stripes behind everything (replaces the shell pattern) */
+.acct-hero + .acct{background:repeating-linear-gradient(90deg,#D8E9F7 0 56px,#F4F9FD 56px 112px) !important;background-size:auto !important;}
+.acct-count-num,.acct-big,.hol-gift{font-variant-numeric:lining-nums;font-feature-settings:"lnum";}
