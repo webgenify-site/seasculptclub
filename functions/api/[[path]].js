@@ -3008,7 +3008,7 @@ var require_admin_bookings = __commonJS({
         }, { onlyIfNew: true });
       } catch (e) { console.error("Seed code failed:", e && e.message); }
       // One-time moves the owner asked for: a spot moved from one class to another (same booking, no new payment).
-      for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }]) {
+      for (const mv of [{ from: "porta-dec16", to: "newyear-jan2", name: "alivia", marker: "seedmove/alivia-newyear" }, { from: "porta-dec16", to: "newyear-jan2", name: "justine colucci", marker: "seedmove/justine-newyear" }]) {
         try {
           if (await db.get(mv.marker)) continue;
           const { CATALOG } = require_catalog();
