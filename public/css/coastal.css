@@ -1475,7 +1475,6 @@ html.bf-on .bf-off{display:none !important;}
 .hh-card p{margin:0 auto;max-width:40ch;font:italic 400 clamp(1.08rem,1.6vw,1.25rem)/1.45 "Cormorant Garamond",serif;color:var(--c-ink);}
 @media (max-width:700px){.acct-hero.is-holiday{min-height:0;padding:100px 16px 44px;}.acct-hero.is-holiday .hh-a{left:5%;width:52px;top:6px;}.acct-hero.is-holiday .hh-b{display:none;}.acct-hero.is-holiday .hh-c{left:26%;width:40px;top:4px;}.acct-hero.is-holiday .hh-d{right:25%;width:50px;top:4px;}.acct-hero.is-holiday .hh-e{display:none;}.acct-hero.is-holiday .hh-f{right:4%;width:64px;top:2px;}.hh-card{padding:24px 18px 20px;}}
 .acct-hero.is-holiday + .acct{position:relative;}
-.acct-hero.is-holiday + .acct::before{content:"";position:absolute;left:0;right:0;top:-30px;height:64px;pointer-events:none;z-index:3;background:url(../assets/win-garland-thin.webp) repeat-x left top/auto 64px;filter:drop-shadow(0 4px 5px rgba(30,45,70,.18));}
 .acct-hero.is-holiday + .acct > *{position:relative;z-index:1;}
 
 /* Account: fold-out sections */
@@ -1489,11 +1488,15 @@ html.bf-on .bf-off{display:none !important;}
 .acct-fold-btn:focus-visible{outline:2px solid var(--c-navy);outline-offset:4px;border-radius:4px;}
 .acct-fold-body{padding-top:14px;}
 .acct-fold-body[hidden]{display:none;}
-@media(max-width:900px){.acct-hero.is-holiday + .acct::before{height:52px;background-size:auto 52px;top:-24px;}}
-@media(max-width:600px){.acct-hero.is-holiday + .acct::before{height:42px;background-size:auto 42px;top:-20px;}}
 
 .hol-gift{font:500 clamp(1.5rem,3vw,1.8rem)/1.1 "Cormorant Garamond",serif;font-variant-numeric:lining-nums;font-feature-settings:"lnum";color:var(--c-ink);letter-spacing:.01em;}
 .hol-code{display:inline-flex;align-items:center;gap:10px;margin:12px 0 0;padding:7px 8px 7px 16px;border:1px dashed rgba(61,103,137,.45);border-radius:999px;background:#fff;}
 .hol-code span{font:500 .98rem/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--c-ink);}
 .hol-code .acct-copy{margin:0;}
 .hol-card .hol-fine{margin:12px 0 0;font:400 .84rem/1.4 "Jost",sans-serif;font-style:normal;color:rgba(30,58,85,.75);}
+.acct-hero.is-holiday::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-1px;height:30px;pointer-events:none;
+  background:
+    radial-gradient(18px 12px at 18px 100%,#fff 98%,transparent) 0 100%/37px 14px repeat-x,
+    radial-gradient(30px 16px at 40px 100%,rgba(255,255,255,.95) 98%,transparent) 11px 100%/83px 20px repeat-x,
+    linear-gradient(#fff,#fff) 0 100%/100% 6px no-repeat;
+  filter:drop-shadow(0 -2px 3px rgba(120,160,200,.25));}
