@@ -200,7 +200,7 @@
     <label for="pw" id="pwLabel">PIN or password</label>
     <input id="pw" name="password" type="password" inputmode="numeric" autocomplete="current-password" required style="letter-spacing:.3em;font-size:1.3rem;text-align:center">
     <button type="button" id="pwSwitch" style="background:none;border:0;padding:4px 0;color:var(--soft);font-size:.85rem;text-decoration:underline;cursor:pointer">Typing a password? Show letter keyboard</button>
-    <button class="btn fill" type="submit" style="width:100%">View bookings</button>
+    <button class="btn fill" type="submit" id="loginBtn" style="width:100%">View bookings</button>
     <p class="err" id="loginErr" role="alert"></p>
   </form>
 </section>
@@ -267,9 +267,8 @@
   function pw() { try { return sessionStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; } }
   function sess() { try { return localStorage.getItem(SESS_KEY) || ""; } catch (e) { return ""; } }
   function authHeaders(extra) { var h = { "x-admin-password": pw(), "x-admin-session": sess() }; for (var k in extra || {}) h[k] = extra[k]; return h; }
-  // After a successful sign-in, this device stays signed in for 30 days (no PIN needed each time).
+  // After a successful sign-in, this device stays signed in for a year (renewed each visit, no PIN needed).
   function rememberDevice() {
-    if (sess()) return;
     fetch(API + "?action=session", { method: "POST", headers: authHeaders(), cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (d && d.token) { try { localStorage.setItem(SESS_KEY, d.token); } catch (e) {} }
     }).catch(function () {});
@@ -1161,7 +1160,8 @@
   function showApp() { $("loginBox").hidden = true; $("app").hidden = false; $("logout").hidden = false; switchView("rosters"); }
   function logout(message, signOutDevice) {
     try { sessionStorage.removeItem(PW_KEY); } catch (e) {}
-    if (signOutDevice || message) { var t = sess(); if (t && signOutDevice) fetch(API + "?action=end-session", { method: "POST", headers: { "x-admin-session": t } }).catch(function () {}); try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
+    if (signOutDevice) { fetch(API + "?action=end-session", { method: "POST", headers: { "x-admin-session": sess() } }).catch(function () {}); }
+    if (signOutDevice || message) { try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
     data = { bookings: null, recovered: null, forms: null };
     $("app").hidden = true; $("logout").hidden = true; $("loginBox").hidden = false;
     $("loginErr").textContent = message || ""; $("pw").value = ""; typedKeys = 0; $("pw").focus();
@@ -1175,6 +1175,7 @@
     f.focus();
   });
   var typedKeys = 0;
+  var signingIn = false;
   $("pw").addEventListener("keydown", function () { typedKeys++; });
   // Auto-submit only when 4 digits were typed by hand (not when a password manager fills the box).
   $("pw").addEventListener("input", function (e) {
@@ -1184,14 +1185,21 @@
     e.preventDefault();
     var entered = $("pw").value.trim();
     if (!entered) return;
+    if (signingIn) return;
+    signingIn = true;
+    var btn = $("loginBtn"); btn.disabled = true; btn.textContent = "Signing in…";
     try { sessionStorage.setItem(PW_KEY, entered); } catch (err) {}
     $("loginErr").textContent = "";
-    call({ view: "bookings" }).then(function (r) {
+    var done = function () { signingIn = false; btn.disabled = false; btn.textContent = "View bookings"; };
+    // Quick check of the PIN/password only; the bookings load after the page opens.
+    fetch(API + "?action=session", { method: "POST", headers: { "x-admin-password": entered }, cache: "no-store" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (!r.ok) { logout(d.error || "Couldn't sign in."); return; }
-        data.bookings = d.records || []; showApp(); rememberDevice();
+        done();
+        if (!r.ok || !d.token) { try { sessionStorage.removeItem(PW_KEY); } catch (err) {} $("loginErr").textContent = d.error || "Couldn't sign in."; $("pw").value = ""; typedKeys = 0; $("pw").focus(); return; }
+        try { localStorage.setItem(SESS_KEY, d.token); } catch (err) {}
+        showApp();
       });
-    }).catch(function () { $("loginErr").textContent = "Couldn't reach the server. Check your connection and try again."; });
+    }).catch(function () { done(); $("loginErr").textContent = "Couldn't reach the server. Check your connection and try again."; });
   });
   $("logout").addEventListener("click", function () { logout("", true); });
   $("refresh").addEventListener("click", function () { load(view, true).then(render).catch(function (e) { if (e.message !== "auth") $("appErr").textContent = e.message; }); });
@@ -1276,7 +1284,7 @@
   document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
 
   // Signed in on this device before (or this tab)? Go straight in.
-  if (pw() || sess()) { call({ view: "bookings" }).then(function (r) { return r.json().then(function (d) { if (r.ok) { data.bookings = d.records; showApp(); rememberDevice(); } else logout(r.status === 401 ? "" : (d.error || ""), r.status === 401); }); }).catch(function () { $("loginErr").textContent = "Couldn't reach the server. Check your connection, then refresh."; }); }
+  if (true) { call({ view: "bookings" }).then(function (r) { return r.json().then(function (d) { if (r.ok) { data.bookings = d.records; showApp(); rememberDevice(); } else logout(r.status === 401 ? "" : (d.error || ""), r.status === 401); }); }).catch(function () { $("loginErr").textContent = "Couldn't reach the server. Check your connection, then refresh."; }); }
 })();
 </script>
 </body>

@@ -527,6 +527,12 @@ var require_store = __commonJS({
           await init();
           await db.prepare("DELETE FROM records WHERE key = ?").bind(key).run();
         },
+        // Every record under a prefix in one query (much faster than list + get one by one).
+        async getAll(prefix) {
+          await init();
+          const r = await db.prepare("SELECT key, value FROM records WHERE substr(key, 1, ?) = ? ORDER BY key").bind(prefix.length, prefix).all();
+          return (r.results || []).map((x) => { try { return { key: x.key, value: JSON.parse(x.value) }; } catch (e) { return { key: x.key, value: null }; } });
+        },
         async list({ prefix = "" } = {}) {
           await init();
           const r = await db.prepare("SELECT key FROM records WHERE substr(key, 1, ?) = ? ORDER BY key").bind(prefix.length, prefix).all();
@@ -2374,28 +2380,49 @@ var require_admin_bookings = __commonJS({
       const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)));
       return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
     }
+    // Signed-in devices stay signed in for a year, renewed each time the page is opened.
+    var SESS_DAYS = 365;
+    var SESS_COOKIE = "ssc_admin";
+    function sessionCookie(token, maxAge) {
+      return `${SESS_COOKIE}=${token}; Path=/api/admin-bookings; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+    }
+    function sessionToken(event) {
+      const h = event.headers || {};
+      const fromHeader = String(h["x-admin-session"] || h["X-Admin-Session"] || "");
+      if (/^[A-Za-z0-9_-]{30,100}$/.test(fromHeader)) return fromHeader;
+      const m = String(h.cookie || h.Cookie || "").match(/(?:^|;\s*)ssc_admin=([A-Za-z0-9_-]{30,100})/);
+      return m ? m[1] : "";
+    }
     async function startSession(event, db) {
-      const b = new Uint8Array(32);
-      crypto.getRandomValues(b);
-      const token = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      await db.setJSON("adminsess/" + await sha256Hex(token), { createdAt: (/* @__PURE__ */ new Date()).toISOString(), exp: Date.now() + 30 * 864e5 });
-      return json(200, { token, days: 30 });
+      // Already signed in on this device: keep the same session and push its expiry out another year.
+      let token = event.__adminSess || "";
+      if (!token) {
+        const b = new Uint8Array(32);
+        crypto.getRandomValues(b);
+        token = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      await db.setJSON("adminsess/" + await sha256Hex(token), { createdAt: (/* @__PURE__ */ new Date()).toISOString(), exp: Date.now() + SESS_DAYS * 864e5 });
+      const r = json(200, { token, days: SESS_DAYS });
+      r.headers["Set-Cookie"] = sessionCookie(token, SESS_DAYS * 86400);
+      return r;
     }
     async function endSession(event, db) {
-      const sess = String(event.headers && (event.headers["x-admin-session"] || event.headers["X-Admin-Session"]) || "");
-      if (/^[A-Za-z0-9_-]{30,100}$/.test(sess)) await db.delete("adminsess/" + await sha256Hex(sess));
-      return json(200, { ok: true });
+      const sess = sessionToken(event);
+      if (sess) await db.delete("adminsess/" + await sha256Hex(sess));
+      const r = json(200, { ok: true });
+      r.headers["Set-Cookie"] = sessionCookie("", 0);
+      return r;
     }
     async function checkAuth(event, db) {
       const expected = process.env.ADMIN_PASSWORD || "";
       const pin = String(process.env.ADMIN_PIN || "").trim();
       const pinOn = /^\d{4}$/.test(pin);
       if (expected.length < 12 && !pinOn) return json(503, { error: "The bookings page isn't set up yet: add ADMIN_PASSWORD (12+ characters) in your hosting settings." });
-      // A device that signed in before carries a 30-day session token instead of the PIN/password.
-      const sess = String(event.headers && (event.headers["x-admin-session"] || event.headers["X-Admin-Session"]) || "");
-      if (/^[A-Za-z0-9_-]{30,100}$/.test(sess)) {
+      // A device that signed in before carries a session (cookie or saved token) instead of the PIN/password.
+      const sess = sessionToken(event);
+      if (sess) {
         const sRec = await db.get("adminsess/" + await sha256Hex(sess), { type: "json" });
-        if (sRec && sRec.exp > Date.now()) return null;
+        if (sRec && sRec.exp > Date.now()) { event.__adminSess = sess; return null; }
       }
       const key = await clientKey(event);
       const now = Date.now();
@@ -2433,19 +2460,14 @@ var require_admin_bookings = __commonJS({
       return null;
     }
     async function listBookings(db) {
-      const { blobs } = await db.list({ prefix: "bookings/" });
-      const out = [];
-      for (const b of blobs) {
-        const rec = await db.get(b.key, { type: "json" });
-        if (rec) out.push(rec);
-      }
+      const [rows, users] = await Promise.all([db.getAll("bookings/"), db.getAll("users/")]);
+      const out = rows.map((x) => x.value).filter(Boolean);
       // Attach each customer's emergency contact from their account (if they added one).
       const cache = {};
+      for (const u of users) if (u.value && u.value.emergency) cache[u.key.slice(6)] = u.value.emergency;
       for (const rec of out) {
         const em = String(rec.purchaser && rec.purchaser.email || "").trim().toLowerCase();
-        if (!em) continue;
-        if (!(em in cache)) { const u = await db.get("users/" + em, { type: "json" }); cache[em] = u && u.emergency ? u.emergency : null; }
-        if (cache[em]) rec.emergency = cache[em];
+        if (em && cache[em]) rec.emergency = cache[em];
       }
       return out.sort((a, b) => (b.paidAt || b.createdAt || "").localeCompare(a.paidAt || a.createdAt || ""));
     }
@@ -2644,9 +2666,8 @@ var require_admin_bookings = __commonJS({
       const view = q.view || "bookings";
       let records;
       if (view === "checkins") {
-        const { blobs } = await db.list({ prefix: "checkins/" });
         const out = {};
-        for (const b of blobs) { const r = await db.get(b.key, { type: "json" }); if (r) out[b.key.slice(9)] = r.people || {}; }
+        for (const b of await db.getAll("checkins/")) { if (b.value) out[b.key.slice(9)] = b.value.people || {}; }
         return json(200, { view, records: out });
       }
       if (view === "stars") {
