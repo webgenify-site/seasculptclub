@@ -1431,5 +1431,16 @@ html.bf-on .bf-off{display:none !important;}
 @media(min-width:1100px){.merch-one-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}.merch-one-chip{flex:1;height:38px;}}
 
 /* Holiday gift vouchers in the account page */
-.acct-code.is-holiday{padding:16px;border:1.5px solid #c0392b33;border-radius:14px;background:linear-gradient(180deg,#fff7f7 0,#fff 60%);margin:14px 0 10px;}
-.acct-code-msg{grid-column:1/-1;margin:0 0 10px;padding:10px 14px;border-radius:10px;background:#fdecec;color:#8e2a20;font:500 .95rem/1.45 "Jost",sans-serif;}
+.acct-code.is-holiday{position:relative;padding:0 18px 16px;border:1.5px solid #2f6b4a33;border-radius:16px;background:#fffdf7;margin:14px 0 10px;overflow:hidden;box-shadow:0 6px 18px -10px rgba(47,107,74,.35);}
+.acct-code.is-holiday::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(-45deg,#c8362f 0 10px,#fff 10px 20px,#2f6b4a 20px 30px,#fff 30px 40px);}
+.acct-code-msg{grid-column:1/-1;position:relative;margin:7px -18px 6px;padding:22px 130px 20px 22px;background:radial-gradient(circle at 15% 20%,#3b7a55 0,#24563b 70%);color:#fdf6e3;min-height:96px;}
+.acct-code-msg p{margin:6px 0 0;font:400 .98rem/1.5 "Jost",sans-serif;color:#f3ead2;max-width:46ch;}
+.hol-title{display:flex;align-items:center;gap:10px;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:2rem;line-height:1;color:#f6d77a;}
+.hol-holly{width:58px;height:36px;flex:none;}
+.hol-orns{position:absolute;top:0;right:12px;width:116px;height:68px;}
+.hol-spark{position:absolute;color:#f6d77a;opacity:.75;font-size:.8rem;pointer-events:none;}
+.hol-spark.s1{right:150px;top:14px;}.hol-spark.s2{right:132px;bottom:14px;font-size:.6rem;opacity:.55;}.hol-spark.s3{left:46%;bottom:8px;font-size:.7rem;opacity:.5;}
+.is-holiday .cl-label{color:#c8362f;}
+.is-holiday .acct-big{color:#2f6b4a;}
+.is-holiday .acct-bar i{background:repeating-linear-gradient(-45deg,#c8362f 0 6px,#e0574f 6px 12px);}
+@media (max-width:640px){.acct-code-msg{padding:22px 18px 18px;padding-top:70px;}.hol-orns{right:auto;left:50%;transform:translateX(-50%);width:110px;}.hol-title{font-size:1.75rem;}.hol-spark.s1{right:18px;top:20px;}.hol-spark.s2{left:22px;right:auto;top:24px;bottom:auto;}}
