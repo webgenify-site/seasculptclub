@@ -1496,3 +1496,8 @@ html.bf-on .bf-off{display:none !important;}
 /* Account page: soft blue & white cabana stripes behind everything (replaces the shell pattern) */
 .acct-hero + .acct{background:repeating-linear-gradient(90deg,#D8E9F7 0 56px,#F4F9FD 56px 112px) !important;background-size:auto !important;}
 .acct-count-num,.acct-big,.hol-gift{font-variant-numeric:lining-nums;font-feature-settings:"lnum";}
+/* Account: white panel so text never sits on the stripes */
+#acctDash{background:#fff;border-radius:18px;padding:34px 32px 26px;box-shadow:0 18px 50px rgba(18,49,79,.08);}
+#acctDash .acct-section{box-shadow:none;border:1px solid rgba(18,49,79,.12);}
+#acctDash > .acct-fine{margin-bottom:0;}
+@media (max-width:640px){#acctDash{padding:24px 16px 18px;border-radius:14px;}.acct{padding-left:12px;padding-right:12px;}}
