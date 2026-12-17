@@ -3071,6 +3071,52 @@ var require_admin_bookings = __commonJS({
           await db.setJSON("seedvoucher/pinkmas-v1", { at: new Date().toISOString(), made });
         }
       } catch (e) { console.error("Seed vouchers failed:", e && e.message); }
+      // Holiday thank-you for Porta (Holiday Spritz & Sculpt, Dec 16): 1 free class per spot booked.
+      // Someone who already has an unused Pinkmas voucher gets the extra class added to it, so they see one card.
+      try {
+        if (!(await db.get("seedvoucher/porta-v1"))) {
+          const per = {};
+          for (const row of await db.getAll("bookings/")) {
+            const r = row.value;
+            if (!r || r.status !== "paid" || r.livemode === false) continue;
+            const em = String(r.purchaser && r.purchaser.email || "").trim().toLowerCase();
+            if (!em || em === "seasculptclub@gmail.com") continue;
+            for (const it of r.items || []) {
+              if (it.catalogId !== "porta-dec16" || it.cancelled) continue;
+              per[em] = per[em] || { name: r.purchaser.name || "", spots: 0 };
+              per[em].spots += +it.spots || 1;
+            }
+          }
+          const existing = {};
+          for (const row of await db.getAll("giftcodes/")) {
+            const c = row.value;
+            if (c && c.holiday && c.toEmail && !(c.uses || []).length && !existing[c.toEmail]) existing[c.toEmail] = c.code;
+          }
+          const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", made = [];
+          for (const [em, v] of Object.entries(per)) {
+            const add = Math.min(v.spots, 10);
+            if (existing[em]) {
+              const next = await db.update("giftcodes/" + existing[em], (c) => {
+                const n = Math.min((c.credits || 0) + add, 20);
+                return { ...c, credits: n, maxPerBooking: n, expiring: { n, expiresAt: PINKMAS_EXPIRES }, giftName: `Merry Christmas! ${n} free classes`, alsoFor: ["porta-dec16"] };
+              });
+              made.push({ email: em, code: existing[em], added: add, total: next.credits });
+              continue;
+            }
+            const b = crypto.getRandomValues(new Uint8Array(8)); let x = ""; for (let i = 0; i < 8; i++) x += A[b[i] % A.length];
+            const code = `SSC-${x.slice(0, 4)}-${x.slice(4)}`;
+            await db.setJSON("giftcodes/" + code, {
+              code, kind: "pack", credits: add, creditValue: 3500, maxPerBooking: add, uses: [], holds: {}, expiring: { n: add, expiresAt: PINKMAS_EXPIRES }, ownerEmail: null,
+              toName: v.name, toEmail: em, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null,
+              giftName: add === 1 ? "Merry Christmas! 1 free class" : `Merry Christmas! ${add} free classes`, holiday: true,
+              message: "Merry Christmas! We hope you have a happy holiday season. Thank you so much for being a part of the Sea Sculpt community.",
+              createdAt: new Date().toISOString(), compedByOwner: true, source: "porta-dec16"
+            }, { onlyIfNew: true });
+            made.push({ email: em, code, n: add });
+          }
+          await db.setJSON("seedvoucher/porta-v1", { at: new Date().toISOString(), made });
+        }
+      } catch (e) { console.error("Seed Porta vouchers failed:", e && e.message); }
       // Owner asked (Dec 16): holiday vouchers expire end of day Feb 22 (Eastern).
       try {
         if (!await db.get("seedvoucher/pinkmas-expiry-v3")) {
