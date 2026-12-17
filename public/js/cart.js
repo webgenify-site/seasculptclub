@@ -14,7 +14,7 @@
     "friendsgiving-nov21": { kind: "class", soldOut: true, date: "2026-11-21", name: "Friendsgiving Pilates & Brunch", detail: "Sat, Nov 21 · 10:00 AM · High Crest at Wave Resort, Long Branch, NJ · Complimentary Bellini", amount: 3500 },
     "santa-dec5":     { kind: "class", date: "2026-12-05", name: "Santa Sculpt: A Christmas Party", detail: "Sat, Dec 5 · 12:00 PM · 2-hour event · Tim McLoone's Supper Club, Asbury Park, NJ" + (TODAY_ET <= "2026-11-21" ? " · Early bird: code SANTA5 for $40 until Nov 21" : ""), amount: 4500 },
     "wave-dec12":     { kind: "class", date: "2026-12-12", name: "Pinkmas: Ocean View Pilates", detail: "Sat, Dec 12 · 10:00 AM · Wave Resort, Long Branch, NJ · Wear pink", amount: 3500 },
-    "santorini-jan24": { kind: "class", date: "2027-01-24", name: "Santorini Sculpt", detail: "Sun, Jan 24 · 10:00 AM · Wave Resort, Long Branch, NJ · Greek theme · Wear blue & white", amount: 3500 },
+    "santorini-jan24": { kind: "class", date: "2027-01-24", name: "Santorini Sculpt", detail: "Sun, Jan 24 · 10:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Greek theme · Wear blue & white", amount: 4500 },
     "puppies-feb21":  { kind: "class", date: "2027-02-21", name: "Puppies & Pilates", detail: "Sun, Feb 21 · 10:00 AM · Wave Resort, Long Branch, NJ", amount: 3500 },
     "newyear-jan2":   { kind: "class", date: "2027-01-02", name: "New Year's Pilates Party", detail: "Sat, Jan 2 · 10:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Free goodie bag · Wear black & sparkles", amount: 4500 },
     "porta-dec16":    { kind: "class", date: "2026-12-16", name: "Holiday Spritz & Sculpt at Porta", detail: "Wed, Dec 16 · 6:00 PM · 2-hour event · Porta, Asbury Park, NJ · DJ · Spritz additional cost · Wear light blue", amount: 4500 },

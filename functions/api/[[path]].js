@@ -303,7 +303,7 @@ var require_catalog = __commonJS({
         dateLabel: "Sunday, January 24, 2027",
         time: "10:00 AM",
         location: "Wave Resort, Long Branch, NJ",
-        amount: 3500,
+        amount: 4500,
         maxQty: 10
       },
       "puppies-feb21": {
