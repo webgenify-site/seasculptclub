@@ -2992,13 +2992,17 @@ var require_admin_bookings = __commonJS({
       // In-person sales made with Stripe Tap to Pay (not through the website), recorded so stock and sales stay right.
       for (const t of [
         { id: "ext_tap_3Ulseb1UP4", catalogId: "merch-clip-butter", charge: "ch_3Ulseb1UP4OSvubV0dEM5hkN", at: "2026-12-12T16:16:27Z" },
-        { id: "ext_tap_3UlsiD1UP4", catalogId: "merch-clip-blue", charge: "ch_3UlsiD1UP4OSvubV1qvK3QNl", at: "2026-12-12T16:20:10Z" }
+        { id: "ext_tap_3UlsiD1UP4", catalogId: "merch-clip-blue", charge: "ch_3UlsiD1UP4OSvubV1qvK3QNl", at: "2026-12-12T16:20:10Z" },
+        // Dec 16: 2 yellow + 1 blue, sold in person (owner told Claude; no charge ids given).
+        { id: "ext_inp_1216a", catalogId: "merch-clip-butter", at: "2026-12-16T22:00:00Z" },
+        { id: "ext_inp_1216b", catalogId: "merch-clip-butter", at: "2026-12-16T22:00:01Z" },
+        { id: "ext_inp_1216c", catalogId: "merch-clip-blue", at: "2026-12-16T22:00:02Z" }
       ]) {
         try {
           const { CATALOG } = require_catalog();
           const cat = CATALOG[t.catalogId];
           await db.setJSON("bookings/" + t.id, {
-            id: t.id, ref: "TAP-" + t.charge.slice(-6).toUpperCase(), status: "paid", livemode: true, provider: "stripe", channel: "in-person", paymentMethod: "Tap to Pay", stripeCharge: t.charge,
+            id: t.id, ref: t.charge ? "TAP-" + t.charge.slice(-6).toUpperCase() : "INP-" + t.id.slice(-5).toUpperCase(), status: "paid", livemode: true, provider: t.charge ? "stripe" : "outside", channel: "in-person", paymentMethod: t.charge ? "Tap to Pay" : "In person", ...(t.charge ? { stripeCharge: t.charge } : {}),
             purchaser: { name: "In-person sale", email: null, phone: null },
             items: [{ catalogId: t.catalogId, kind: "merch", className: cat.className, spots: 1, unitAmount: 1700 }],
             amountTotal: 1700, currency: "usd", paidAt: t.at, createdAt: t.at, addedByAdmin: true
