@@ -99,7 +99,7 @@
           '<div class="cart-intake-class">' +
             '<h3>Before you pay</h3>' +
             '<label class="cart-check"><input type="checkbox" name="waiver"> <span>I have read and agree to the <a href="/waiver" target="_blank" rel="noopener">Liability Waiver &amp; Release</a>, for myself and everyone in my booking, and I understand that photos and videos may be taken during class and shared on Sea Sculpt Club&rsquo;s website and social media.</span></label>' +
-            '<label class="cart-check"><input type="checkbox" name="cancelPolicy"> <span>I understand the <a href="/terms#cancellations" target="_blank" rel="noopener">cancellation policy</a>: cancelling a class 48 or more hours before it starts gets a full credit toward another class (no cash refunds), with no refund or credit less than 48 hours before. Events are non-refundable. If weather cancels a class, I can choose a credit toward the next class or a refund.</span></label>' +
+            '<label class="cart-check"><input type="checkbox" name="cancelPolicy"> <span>I understand the <a href="/terms#cancellations" target="_blank" rel="noopener">cancellation policy</a>: all sales are final and there are no refunds. Cancelling a class 48 or more hours before it starts gets a credit toward another class, with no credit less than 48 hours before. Events get no credit. If weather cancels a class, I get a credit toward the next one.</span></label>' +
           '</div>' +
         '</div>' +
         '<div class="cart-code" hidden>' +
