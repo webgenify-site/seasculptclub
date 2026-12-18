@@ -28,6 +28,16 @@ document.addEventListener("DOMContentLoaded", function () {
   // without a full page reload/redirect.
   const contactForm = document.getElementById("contactForm");
   if (contactForm) {
+    // Spam bot: stop it here (before the page's other listeners see it) and just show "sent".
+    window.addEventListener("submit", function (e) {
+      if (e.target !== contactForm) return;
+      const d = new FormData(contactForm);
+      if (!looksLikeSpam(d.get("name"), d.get("message"))) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const f = document.getElementById("contactFields"), c = contactForm.querySelector(".confirm");
+      if (f) f.style.display = "none";
+      if (c) c.style.display = "block";
+    }, true);
     contactForm.addEventListener("submit", function (e) {
       e.preventDefault();
 
@@ -300,3 +310,14 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+
+function looksLikeSpam(name, message) {
+  // Known bot: "Robertspalo" / "Robert Paulo" etc., sending "I wanted to know your price" in random languages.
+  var n = String(name || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (/robert/.test(n) && /pa(u)?lo|pal$/.test(n)) return true;
+  var m = String(message || "").trim();
+  if (m.length > 160) return false;
+  if (/^(hi|hello|hey)[,!.\s]+i\s+wanted\s+to\s+know\s+your\s+price\.?$/i.test(m)) return true;
+  // The same message in other languages (any non-English word for "price").
+  return /(precio|preu\b|preis|prezzo|\bprix\b|pre[cç]o|prijs|\bpris\b|cijen|\bcen[aeuyę]\b|cenu|[cç]mim|ver[dð]\b|praghas|prezio|kain[aą]|harga|hinta|\bár\b|árat|giá|fiyat|presyo|ціну|цену|цена|τιμή|価格|价格|가격|سعر|מחיר)/i.test(m);
+}

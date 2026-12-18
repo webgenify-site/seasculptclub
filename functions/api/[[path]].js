@@ -3423,6 +3423,16 @@ var require_form = __commonJS({
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);
     var esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    function looksLikeSpam(name, message) {
+      // Known bot: "Robertspalo" / "Robert Paulo" etc., sending "I wanted to know your price" in random languages.
+      var n = String(name || "").toLowerCase().replace(/[^a-z]/g, "");
+      if (/robert/.test(n) && /pa(u)?lo|pal$/.test(n)) return true;
+      var m = String(message || "").trim();
+      if (m.length > 160) return false;
+      if (/^(hi|hello|hey)[,!.\s]+i\s+wanted\s+to\s+know\s+your\s+price\.?$/i.test(m)) return true;
+      // The same message in other languages (any non-English word for "price").
+      return /(precio|preu\b|preis|prezzo|\bprix\b|pre[cç]o|prijs|\bpris\b|cijen|\bcen[aeuyę]\b|cenu|[cç]mim|ver[dð]\b|praghas|prezio|kain[aą]|harga|hinta|\bár\b|árat|giá|fiyat|presyo|ціну|цену|цена|τιμή|価格|价格|가격|سعر|מחיר)/i.test(m);
+    }
     var LABELS = { name: "Name", email: "Email", reason: "Reason", message: "Message", phone: "Phone", company: "Company" };
     function parse(event) {
       const type = String(event.headers && (event.headers["content-type"] || event.headers["Content-Type"]) || "");
@@ -3526,6 +3536,11 @@ Sent ${rec.createdAt}`;
       } else {
         if (!EMAIL_RE.test(fields.email || "")) return reply(event, 400, { error: "Please enter a valid email address." });
         if (form2 !== "newsletter" && !fields.message) return reply(event, 400, { error: "Please include a message." });
+      }
+      // Spam bot filter (owner asked Dec 18): pretend it went through, keep a copy, but don't email or save it as a message.
+      if (form2 === "contact" && looksLikeSpam(fields.name, fields.message)) {
+        try { await store(event).setJSON("formspam/" + new Date().toISOString() + "-" + randomHex(4), { fields, at: new Date().toISOString() }); } catch (e) {}
+        return reply(event, 200, { ok: true });
       }
       let stockNote = null;
       if (fields.preorder) {
