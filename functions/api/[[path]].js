@@ -297,6 +297,7 @@ var require_catalog = __commonJS({
       },
       "santorini-jan24": {
         kind: "class",
+        retired: true, // Removed from the site Dec 18, 2026 (on hold); kept so any existing bookings still show
         // No Stripe price: charged its amount directly at checkout.
         className: "Après Ski Sculpt",
         date: "2027-01-24",
