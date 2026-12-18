@@ -298,7 +298,7 @@ var require_catalog = __commonJS({
       "santorini-jan24": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
-        className: "Santorini Sculpt",
+        className: "Après Ski Sculpt",
         date: "2027-01-24",
         dateLabel: "Sunday, January 24, 2027",
         time: "10:00 AM",
