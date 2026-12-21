@@ -25,7 +25,7 @@
     "merch-clip-butter": { kind: "merch", name: "Sea Sculpt Claw Clip · Butter Yellow", detail: "Pick up at class or ship ($4.99)", amount: 1700 },
     "merch-clip-blue":   { kind: "merch", name: "Sea Sculpt Claw Clip · Beachy Blue", detail: "Pick up at class or ship ($4.99)", amount: 1700 },
     "gift-1":         { kind: "gift", name: "eGift Card · 1 Class", detail: "A class for someone special", amount: 3500 },
-    "gift-2":         { kind: "gift", name: "eGift Card · 2 Classes", detail: "Two classes for someone special · Plus a free class for you", amount: 5000 }
+    "gift-event":     { kind: "gift", name: "eGift Card · 1 Event", detail: "A full spot at any event for someone special", amount: 4500 }
   };
   // Merch preorders: added to the cart like anything else, but nothing is charged. At checkout we
   // record each one (name, email, product, size) for the Merch waitlist and email the studio.

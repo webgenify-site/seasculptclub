@@ -437,8 +437,19 @@ var require_catalog = __commonJS({
         // redeemable for 1 class spot (any dated class, any price)
         maxQty: 10
       },
+      "gift-event": {
+        kind: "gift",
+        // No Stripe price: charged its amount directly at checkout (added Dec 21, 2026).
+        className: "eGift Card \xB7 1 Event",
+        amount: 4500,
+        credits: 1,
+        creditValue: 4500,
+        // covers one full spot at any class or 2-hour event (up to $45)
+        maxQty: 10
+      },
       "gift-2": {
         kind: "gift",
+        retired: true, // Replaced by the $45 event card Dec 21, 2026; kept so existing codes and records still work
         priceId: "price_1UTJnM1UP4OSvubV2PYXFUgY",
         // Stripe product: eGift Card · 2 Classes ($50)
         className: "eGift Card \xB7 2 Classes",
@@ -650,11 +661,13 @@ var require_giftcodes = __commonJS({
         }
         if (it.kind !== "gift" || !Array.isArray(it.gifts)) continue;
         const credits = CATALOG[it.catalogId] && CATALOG[it.catalogId].credits || 0;
+        const giftValue = CATALOG[it.catalogId] && CATALOG[it.catalogId].creditValue || null;
         for (const g of it.gifts) {
           if (!g.code) continue;
           await db.setJSON(keyOf(g.code), {
             code: g.code,
             credits,
+            ...(giftValue ? { creditValue: giftValue } : {}),
             uses: [],
             holds: {},
             toName: g.toName || "",
@@ -914,7 +927,8 @@ Sea Sculpt Club`;
       const firstTo = (gift.toName || "").split(" ")[0] || "there";
       const what = item.className.replace(/^eGift Card · /, "");
       const credits = CATALOG[item.catalogId] && CATALOG[item.catalogId].credits || 1;
-      const spotsText = credits === 1 ? "1 class spot" : `${credits} class spots`;
+      const evCard = CATALOG[item.catalogId] && CATALOG[item.catalogId].creditValue === 4500;
+      const spotsText = evCard ? "1 spot (up to $45, so a full spot at any event)" : credits === 1 ? "1 class spot" : `${credits} class spots`;
       const subject = `${from} sent you a Sea Sculpt Club eGift`;
       const msgT = gift.message ? `
 
@@ -1674,6 +1688,7 @@ var require_recovery = __commonJS({
       if (d.startsWith("6-class pack")) return "pack-6";
       if (d.startsWith("single class")) return "single";
       if (d.startsWith("egift") && d.includes("2 class")) return "gift-2";
+      if (d.startsWith("egift") && d.includes("1 event")) return "gift-event";
       if (d.startsWith("egift") && d.includes("1 class")) return "gift-1";
       if (d.startsWith("pumpkins")) return "pumpkins-oct18";
       if (d.includes("seaview") && d.includes("nov 4")) return "seaview-nov4";
