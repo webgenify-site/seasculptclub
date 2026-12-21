@@ -972,7 +972,9 @@
           }).join("") + '</tbody></table></div>' : '<p class="note">No one signed up yet.</p>') +
         (c.cancelled.length ? '<p class="note">Cancelled: ' + esc(c.cancelled.map(function (p) { return p.name; }).join(", ")) + '</p>' : "") +
         (function () {
-          var GOAL_PEOPLE = 25, GOAL_MONEY = 100000;
+          var GOALS = { "newyear-jan2": { people: 50, money: 225000 } }; // New Year's: 50 people x $45
+          var g = GOALS[c.ck] || { people: 25, money: 100000 };
+          var GOAL_PEOPLE = g.people, GOAL_MONEY = g.money;
           var cost = CLASS_COSTS[c.ck] || null;
           var n = c.people.length, paying = Math.min(n, c.paidSpots + c.codeSpots), comps = n - paying;
           var gross = c.earned - c.refunded, venue = cost ? cost.perPerson * n : 0, kept = gross - venue;
