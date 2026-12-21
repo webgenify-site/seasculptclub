@@ -23,6 +23,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;1,500&family=Parisienne&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=cf14">
 <link rel="stylesheet" href="css/coastal.css?v=cf110">
+<style>
+.amz-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:rgba(61,103,137,.55);text-underline-offset:3px;}
+.amz-link:hover{color:#3D6789;text-decoration-style:solid;}
+.amz-link::after{content:"\2197";font-size:.7em;margin-left:2px;opacity:.55;vertical-align:super;}
+.amz-strip{margin-top:28px;font-size:.92rem;color:#3D6789;}
+.amz-strip span{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;margin-right:4px;}
+.amz-note{margin-top:18px;font-size:.78rem;color:rgba(30,58,85,.6);font-style:italic;}
+</style>
 </head>
 <body>
 <header>
@@ -131,6 +139,49 @@
   var slug = params.get('slug');
   var container = document.getElementById('postContent');
 
+var AMZ_RULES = [
+  { re: /\bgrip socks\b/i, q: "pilates grip socks" },
+  { re: /\b(?:pilates|small|mini|soft)[ \t]+balls?\b/i, q: "pilates ball 9 inch" },
+  { re: /\b(?:pilates ring|magic circle)s?\b/i, q: "pilates ring" },
+  { re: /\b(?:resistance|loop|booty|mini|fabric)[ \t]+bands?\b/i, q: "resistance loop bands" },
+  { re: /\bankle weights\b/i, q: "ankle weights" },
+  { re: /\b(?:light|hand)[ \t]+weights\b|\bdumbbells\b/i, q: "light dumbbells set" },
+  { re: /(?<=\b(?:your|a|own|extra|thick|travel|non-slip)[ \t]+)(?:(?:yoga|pilates|exercise)[ \t]+)?mats?\b(?![-\w]|[ \t]+(?:class|classes|work|pilates|sequence|session|flow|exercises?|layout|plan|format|program|setting|time|spacing|space|placement|position)\b)/i, q: "pilates mat thick non slip" },
+  { re: /\bwater bottles?\b/i, q: "insulated water bottle" },
+  { re: /\bleggings\b/i, q: "high waisted leggings" },
+  { re: /\bsports bras?\b/i, q: "sports bra" },
+  { re: /\b(?:core[ \t]+)?sliders\b/i, q: "core sliders" },
+  { re: /\breformers?\b/i, q: "pilates reformer" }
+];
+
+  // Amazon affiliate links (tag seasculpt-20): the first mention of each kind of gear, at most 3 a post.
+  var AMZ_TAG = "seasculpt-20", AMZ_MAX = 3;
+  function amzUrl(q) { return "https://www.amazon.com/s?k=" + encodeURIComponent(q).replace(/%20/g, "+") + "&tag=" + AMZ_TAG; }
+  function amzLink(text, q) { return '<a class="amz-link" href="' + amzUrl(q) + '" target="_blank" rel="sponsored nofollow noopener" title="Shop on Amazon">' + text + '</a>'; }
+  function addGearLinks(html) {
+    var used = 0;
+    AMZ_RULES.forEach(function (rule) {
+      if (used >= AMZ_MAX) return;
+      var done = false;
+      // Only touch text outside tags.
+      html = html.replace(/(^|>)([^<]+)/g, function (all, open, text) {
+        if (done) return all;
+        var m = text.match(rule.re);
+        if (!m) return all;
+        done = true; used++;
+        return open + text.slice(0, m.index) + amzLink(m[0], rule.q) + text.slice(m.index + m[0].length);
+      });
+    });
+    return { html: html, count: used };
+  }
+  function gearStrip(post) {
+    var t = ((post.title || "") + " " + (post.body || "")).toLowerCase();
+    var picks = /\b(beach|sand|outdoor|pool)/.test(t)
+      ? [["Travel Pilates mat", "travel pilates mat foldable"], ["Grip socks", "pilates grip socks"]]
+      : [["Pilates mat", "pilates mat thick non slip"], ["Grip socks", "pilates grip socks"]];
+    return '<p class="amz-strip"><span>Gear we like:</span> ' + picks.map(function (p) { return amzLink(p[0], p[1]); }).join(' &middot; ') + '</p>';
+  }
+  var AMZ_NOTE = '<p class="amz-note">Some links in this post go to Amazon. As an Amazon Associate, Sea Sculpt Club earns from qualifying purchases.</p>';
   function textToParagraphs(text) {
     if (!text) return '';
     return text.split(/\n\s*\n/).map(function (block) {
@@ -160,7 +211,10 @@
         (post.image ? '<div class="blog-post-photo"><img src="' + post.image + '" alt="' + post.title + '"></div>' : '') +
         '<div class="blog-post-date">' + dateStr + '</div>' +
         '<h1>' + post.title + '</h1>' +
-        '<div class="blog-post-body">' + textToParagraphs(post.body) + '</div>';
+        (function () {
+          var g = addGearLinks(textToParagraphs(post.body));
+          return '<div class="blog-post-body">' + g.html + (g.count ? '' : gearStrip(post)) + AMZ_NOTE + '</div>';
+        })();
     })
     .catch(function () {
       container.innerHTML = '<a href="blog.html" class="blog-back">&larr; Back to Blog</a><p class="blog-empty">Couldn&rsquo;t load this post right now &mdash; please refresh.</p>';
