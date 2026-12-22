@@ -72,9 +72,15 @@
 @media (max-width:640px){.fav-photo{width:100%;height:auto;aspect-ratio:1;max-width:170px;}}
 </style>
 <style>
-.merch-hero-poster{margin:0;justify-self:center;width:100%;max-width:500px;}
-.merch-hero-poster img{display:block;width:100%;height:auto;border-radius:20px;box-shadow:0 24px 60px rgba(18,49,79,.18);}
-@media (max-width:900px){.merch-hero-poster{max-width:440px;margin-top:10px;}}
+.merch-banner{margin:0;line-height:0;background:#BFD9F3;}
+.merch-banner img{display:block;width:100%;height:clamp(420px,46vw,720px);object-fit:cover;object-position:50% 40%;}
+.merch-intro .cl-hero-grid{grid-template-columns:1fr!important;}
+.merch-intro .cl-hero-copy{max-width:760px;margin:0 auto;text-align:center;}
+.merch-intro .merch-signup .club-banner-form{margin-left:auto;margin-right:auto;}
+.merch-intro .cl-actions{justify-content:center;}
+.merch-intro{padding-top:48px!important;padding-bottom:48px!important;}
+.merch-intro h1{font-size:clamp(2rem,4vw,2.8rem)!important;}
+@media (max-width:760px){.merch-banner img{height:auto;object-fit:contain;}}
 </style>
 </head>
 <body>
@@ -111,7 +117,14 @@
 </header>
 <main class="cl">
 
-  <section class="cl-hero cl-buy-hero sand-surface" id="merch">
+  <section class="merch-banner" aria-label="The merch collection">
+    <picture>
+      <source media="(max-width: 760px)" srcset="assets/merch-hero-collection.webp">
+      <img src="assets/merch-hero-wide.webp" alt="Sea Sculpt Club, the merch collection: butter yellow sweatsuit on the beach with the striped Signature Mock Neck and claw clips in butter yellow and beachy blue. Limited quantities." width="2600" height="1180" fetchpriority="high">
+    </picture>
+  </section>
+
+  <section class="cl-hero cl-buy-hero sand-surface merch-intro" id="merch">
     <div class="cl-wrap cl-hero-grid">
     <div class="cl-hero-copy">
       <span class="eyebrow">Merch</span>
@@ -134,9 +147,6 @@
         <a href="classes.html#events" class="cl-link">Upcoming classes</a>
       </div>
     </div>
-      <figure class="merch-hero-poster">
-        <img src="assets/merch-hero-collection.webp" alt="Sea Sculpt Club, the merch collection: butter yellow sweatsuit on the beach with the striped Signature Mock Neck and claw clips in butter yellow and beachy blue. Limited quantities." width="1086" height="1180" fetchpriority="high">
-      </figure>
     </div>
   </section>
 
