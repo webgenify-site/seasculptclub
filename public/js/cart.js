@@ -30,7 +30,7 @@
   // Merch preorders: added to the cart like anything else, but nothing is charged. At checkout we
   // record each one (name, email, product, size) for the Merch waitlist and email the studio.
   var PREORDERS = [
-    { key: "set-yellow", name: "Butter Yellow Sweatsuit Set", amount: 11000, sizes: true },
+    { key: "set-yellow", name: "Butter Yellow Sweatsuit Set", amount: 10000, sizes: true },
     { key: "set-blue", name: "Beachy Blue Sweatsuit Set", amount: 11000, sizes: true },
     { key: "sweatshirt-yellow", name: "Butter Yellow Sweatshirt", amount: 6000, sizes: true },
     { key: "sweatshirt-blue", name: "Beachy Blue Sweatshirt", amount: 6000, sizes: true },

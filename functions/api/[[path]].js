@@ -389,7 +389,7 @@ var require_catalog = __commonJS({
       // In-person sales (Sell in person screen): one entry per size so stock is tracked by size.
       ...(() => {
         const out = {};
-        const C = [["mockneck", "Sea Sculpt Signature Mock Neck", 6000, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 11000, ["S", "M", "L"]], ["sweatshirt-yellow", "Butter Yellow Sweatshirt", 6000, ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", 5000, ["S", "M", "L"]]];
+        const C = [["mockneck", "Sea Sculpt Signature Mock Neck", 6000, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 10000, ["S", "M", "L"]], ["sweatshirt-yellow", "Butter Yellow Sweatshirt", 6000, ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", 5000, ["S", "M", "L"]]];
         for (const [k, name, amount, sizes] of C) for (const z of sizes) out[`merch-${k}-${z}`] = { kind: "merch", className: `${name} \xB7 ${z}`, amount, maxQty: 2, inPerson: true };
         return out;
       })(),
@@ -4012,7 +4012,7 @@ var require_inventory = __commonJS({
     // Website listings: price and cost per unit (cents).
     var LISTINGS = [
       { key: "mockneck", product: "Sea Sculpt Signature Mock Neck", price: 6000, cost: 2470, status: "Preorder" },
-      { key: "set-yellow", product: "Butter Yellow Sweatsuit Set", price: 11000, cost: 5143, status: "Preorder" },
+      { key: "set-yellow", product: "Butter Yellow Sweatsuit Set", price: 10000, cost: 5143, status: "Preorder" },
       { key: "sweatshirt-yellow", product: "Butter Yellow Sweatshirt", price: 6000, cost: 2572, status: "Preorder" },
       { key: "sweatpants-yellow", product: "Butter Yellow Sweatpants", price: 5000, cost: 2572, status: "Preorder" },
       { key: "merch-clip-butter", product: "Butter Yellow Claw Clip", price: 1700, cost: 900, status: "For sale" },
