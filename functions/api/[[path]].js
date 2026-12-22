@@ -445,6 +445,8 @@ var require_catalog = __commonJS({
         credits: 1,
         creditValue: 4500,
         // covers one full spot at any class or 2-hour event (up to $45)
+        // Bonus (since Dec 21, 2026): the buyer also gets a free class voucher ($35 value) per card bought.
+        bonus: { credits: 1, creditValue: 3500, name: "Free class voucher (with your $45 eGift card)" },
         maxQty: 10
       },
       "gift-2": {
@@ -824,8 +826,8 @@ var require_email = __commonJS({
           const bn = it.bonusCode ? (CATALOG[it.catalogId] && CATALOG[it.catalogId].bonus ? CATALOG[it.catalogId].bonus.credits : 1) * (it.spots || 1) : 0;
           const bt = bn ? `
   Your free class: ${it.bonusCode}
-  A thank-you for buying a $50 eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at seasculptclub.com/classes and enter the code at checkout.` : "";
-          const bh = bn ? `<br><br><strong>Your free class:</strong> <strong style="letter-spacing:.08em">${esc(it.bonusCode)}</strong><br>A thank-you for buying a $50 eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at <a href="https://seasculptclub.com/classes" style="color:#3D6789">seasculptclub.com/classes</a> and enter the code at checkout.` : "";
+  A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at seasculptclub.com/classes and enter the code at checkout.` : "";
+          const bh = bn ? `<br><br><strong>Your free class:</strong> <strong style="letter-spacing:.08em">${esc(it.bonusCode)}</strong><br>A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at <a href="https://seasculptclub.com/classes" style="color:#3D6789">seasculptclub.com/classes</a> and enter the code at checkout.` : "";
           return {
             text: `${it.className} \xD7 ${it.spots}
 ` + gl.map((x) => x.t).join("\n") + `
