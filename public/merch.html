@@ -79,7 +79,9 @@
 .merch-intro .merch-signup .club-banner-form{margin-left:auto;margin-right:auto;}
 .merch-intro .cl-actions{justify-content:center;}
 .merch-intro{padding-top:48px!important;padding-bottom:48px!important;}
-.merch-intro h1{font-size:clamp(2rem,4vw,2.8rem)!important;}
+.merch-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+.merch-lead{font-size:1.1rem;margin:0 0 18px!important;}
+.merch-intro{padding-top:34px!important;padding-bottom:34px!important;}
 @media (max-width:760px){.merch-banner img{height:auto;object-fit:contain;}}
 </style>
 </head>
@@ -127,25 +129,9 @@
   <section class="cl-hero cl-buy-hero sand-surface merch-intro" id="merch">
     <div class="cl-wrap cl-hero-grid">
     <div class="cl-hero-copy">
-      <span class="eyebrow">Merch</span>
-      <h1>Sea Sculpt Club <span class="script">merch.</span></h1>
-      <p>Our Sea Sculpt merch is here: claw clips in butter yellow and beachy blue, the Signature Mock Neck, and our butter yellow sweatsuit. Order online and pick yours up at your next class, or have it shipped for $4.99.</p>
-      <div class="club-banner-signup merch-signup">
-        <form class="club-banner-form" novalidate>
-          <input type="hidden" name="interest" value="merch">
-          <label class="club-pop-sr" for="merchEmail">Email address</label>
-          <input id="merchEmail" type="email" name="email" placeholder="Your email" autocomplete="email" required>
-          <button type="submit">Notify me</button>
-        </form>
-        <p class="club-banner-msg" role="alert"></p>
-        <p class="club-banner-done" hidden>You&rsquo;re on the list. We&rsquo;ll email you when new merch drops!</p>
-      </div>
-      <div class="cl-actions">
-        <a href="#shop" class="cl-link">Shop merch</a>
-        <a href="class-packs.html" class="cl-link">Class packs</a>
-        <a href="buy.html#gift-cards" class="cl-link">eGift cards</a>
-        <a href="classes.html#events" class="cl-link">Upcoming classes</a>
-      </div>
+      <h1 class="merch-sr">Sea Sculpt Club merch</h1>
+      <p class="merch-lead">Pick up at your next class, or we&rsquo;ll ship it for $4.99.</p>
+      <a href="#shop" class="btn btn-fill">Shop merch &darr;</a>
     </div>
     </div>
   </section>
