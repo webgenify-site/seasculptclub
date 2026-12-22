@@ -3437,7 +3437,8 @@ var require_form = __commonJS({
       contact: "Contact form",
       newsletter: "Newsletter signup",
       "sms-optin": "Text message signup",
-      "private-inquiry": "Private session question"
+      "private-inquiry": "Private session question",
+      ambassador: "Ambassador application"
     };
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);

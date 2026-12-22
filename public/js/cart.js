@@ -46,6 +46,11 @@
       CATALOG["pre-" + p.key + (z ? "-" + z : "")] = { kind: "preorder", product: p.name, size: z, name: "Preorder: " + p.name + (z ? " · Size " + z : ""), detail: "No payment today · we'll email you when it drops", amount: p.amount };
     });
   });
+  // Sized merch in stock (Dec 22, 2026): paid like the clips, one id per size (matches the server catalog).
+  [["mockneck", "Sea Sculpt Signature Mock Neck", 6000, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 10000, ["S", "M", "L"]],
+   ["sweatshirt-yellow", "Butter Yellow Sweatshirt", 6000, ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", 5000, ["S", "M", "L"]]].forEach(function (m) {
+    m[3].forEach(function (z) { CATALOG["merch-" + m[0] + "-" + z] = { kind: "merch", name: m[1] + " · " + z, detail: "Pick up at class or ship ($4.99)", amount: m[2], maxQty: 2 }; });
+  });
   function isPre(id) { return CATALOG[id] && CATALOG[id].kind === "preorder"; }
   function hasPre() { return cart.some(function (l) { return isPre(l.id); }); }
   function hasPaid() { return cart.some(function (l) { return !isPre(l.id); }); }
@@ -204,6 +209,38 @@
   }
   function shipFee() { return hasMerch() && deliveryMethod() === "ship" ? SHIP_FEE : 0; }
   function hasClass() { return cart.some(function (l) { return CATALOG[l.id].kind === "class"; }); }
+  // "Add to your order": 1-2 small suggestions under the cart lines (claw clips; a $35 eGift through the holidays).
+  var UPSELL_IMG = { "merch-clip-blue": "assets/merch-clip-blue-cutout.webp", "merch-clip-butter": "assets/merch-clip-butter-1v2.jpg" };
+  function upsellHtml() {
+    var inCart = {}; cart.forEach(function (i) { inCart[i.id] = 1; });
+    var onlyGiftsOrPre = cart.every(function (i) { var k = CATALOG[i.id] && CATALOG[i.id].kind; return k === "gift" || k === "preorder"; });
+    if (onlyGiftsOrPre) return "";
+    var picks = [];
+    var today = window.SEA_SCULPT_TODAY || new Date().toISOString().slice(0, 10);
+    var holiday = today < "2027-01-01";
+    var clips = ["merch-clip-blue", "merch-clip-butter"].filter(function (id) { return CATALOG[id] && !CATALOG[id].soldOut && !inCart[id]; });
+    // Match the eGift to what they're booking: a $45 event gets the $45 event card, a class gets the $35 class card.
+    var hasEvent = cart.some(function (i) { var c = CATALOG[i.id]; return c && c.kind === "class" && c.amount >= 4500; });
+    var giftId = hasEvent ? "gift-event" : "gift-1";
+    if (holiday && CATALOG[giftId] && !inCart["gift-1"] && !inCart["gift-event"]) {
+      if (clips[0]) picks.push(clips[0]);
+      picks.push(giftId);
+    } else picks = clips.slice(0, 2);
+    if (!picks.length) return "";
+    var shirt = CATALOG["merch-mockneck-M"] && !cart.some(function (i) { return /^merch-mockneck-/.test(i.id); }) ? '<div class="cart-upsell-item"><img src="assets/merch-mockneck-cutout.webp" alt="" width="56" height="56" loading="lazy">' +
+      '<span class="cart-upsell-txt"><strong>Signature Mock Neck</strong><small>Pick up at class or ship</small>' +
+      '<select class="cart-upsell-size" aria-label="Sweatshirt size"><option value="">Size</option><option>S</option><option>M</option><option>L</option><option>XL</option></select></span>' +
+      '<span class="cart-upsell-price">' + money(CATALOG["merch-mockneck-M"].amount) + '</span><button type="button" class="cart-upsell-add" data-upsell-sized="mockneck">Add</button></div>' : "";
+    return '<div class="cart-upsell"><p class="cart-upsell-h">Add to your order</p>' + picks.map(function (id) {
+      var p = CATALOG[id], isGift = p.kind === "gift";
+      var evGift = id === "gift-event";
+      var name = isGift ? (evGift ? "Bring a friend? Send them a spot" : "Bring a friend? Send a class") : p.name.replace("Sea Sculpt Claw Clip · ", "") + " claw clip";
+      var sub = isGift ? (evGift ? "$45 event eGift + a free class for you" : "$35 eGift, emailed to them") : "Pick up at class or ship";
+      var pic = isGift ? '<span class="cart-upsell-gc' + (evGift ? ' cart-upsell-gc-ev' : '') + '">' + money(p.amount) + '</span>' : '<img src="' + UPSELL_IMG[id] + '" alt="" width="56" height="56" loading="lazy">';
+      return '<div class="cart-upsell-item">' + pic + '<span class="cart-upsell-txt"><strong>' + name + '</strong><small>' + sub + '</small></span>' +
+        '<span class="cart-upsell-price">' + money(p.amount) + '</span><button type="button" class="cart-upsell-add" data-add="' + id + '" aria-label="Add ' + esc(name) + '">Add</button></div>';
+    }).join("") + shirt + '</div>';
+  }
   function render() {
     countEl.textContent = count();
     fab.classList.toggle("has-items", count() > 0);
@@ -228,6 +265,7 @@
       creditEl.querySelector("span").textContent = giftState.kind === "promo" ? "Promo " + giftState.code : (giftState.kind === "pack" ? "Class code (" : "eGift (") + cov.n + (cov.n === 1 ? " class spot)" : " class spots)");
       creditEl.querySelector("strong").textContent = "−" + money(cov.value);
     }
+    if (cart.length) body.insertAdjacentHTML("beforeend", upsellHtml());
     var fee = shipFee();
     if (fee) body.insertAdjacentHTML("beforeend", '<div class="cart-line cart-ship-line"><div class="cart-line-info"><strong>Shipping</strong><span>Flat rate, mailed to you</span></div><div class="cart-line-side"><span class="cart-price">' + money(fee) + '</span></div></div>');
     totalLabel.textContent = cov.n || fee ? "Total" : "Subtotal";
@@ -528,6 +566,26 @@
 
   /* ---------- events ---------- */
   document.addEventListener("click", function (e) {
+    var upSized = e.target.closest("[data-upsell-sized]");
+    if (upSized) {
+      var sel = upSized.closest(".cart-upsell-item").querySelector(".cart-upsell-size");
+      if (!sel || !sel.value) { if (sel) { sel.classList.add("cl-date-needed"); sel.focus(); } showToast("Please pick a size first"); return; }
+      sel.classList.remove("cl-date-needed");
+      add("merch-" + upSized.getAttribute("data-upsell-sized") + "-" + sel.value);
+      return;
+    }
+    // Merch page: sized items in stock go in the cart; a sold-out size becomes a free preorder for the restock.
+    var sizedBtn = e.target.closest("[data-add-sized]");
+    if (sizedBtn) {
+      var sk = sizedBtn.getAttribute("data-add-sized"), sbox = sizedBtn.closest(".merch-item"), ssizes = sbox && sbox.querySelector(".merch-sizes");
+      var spicked = ssizes && ssizes.querySelector("input:checked");
+      if (!spicked) { if (ssizes) ssizes.classList.add("merch-size-needed"); showToast("Please pick a size first"); return; }
+      if (ssizes) ssizes.classList.remove("merch-size-needed");
+      var pre = CATALOG["pre-" + sk + "-" + spicked.value];
+      if (pre && window.SSCIsOut && window.SSCIsOut(pre)) { openPreorder(pre); return; }
+      add("merch-" + sk + "-" + spicked.value);
+      return;
+    }
     var preBtn = e.target.closest("[data-preorder]");
     if (preBtn) {
       var pk = preBtn.getAttribute("data-preorder"), box = preBtn.closest(".merch-item"), sizes = box && box.querySelector(".merch-sizes");
