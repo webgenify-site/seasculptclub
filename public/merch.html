@@ -91,6 +91,21 @@
 .merch-lead{font-size:1.1rem;margin:0 0 18px!important;}
 .merch-intro{padding-top:34px!important;padding-bottom:34px!important;}
 @media (max-width:760px){.merch-banner img{height:auto;object-fit:contain;}}
+.merch-details{margin-top:14px;border-top:1px solid rgba(61,103,137,.18);padding-top:10px;text-align:left;}
+.merch-details summary{cursor:pointer;list-style:none;font-family:Jost,sans-serif;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:#1E3A55;display:flex;justify-content:space-between;align-items:center;padding:6px 0;}
+.merch-details summary::-webkit-details-marker{display:none;}
+.merch-details summary::after{content:"+";font-size:1.1rem;letter-spacing:0;color:#3D6789;}
+.merch-details[open] summary::after{content:"\2212";}
+.md-body{padding:6px 0 4px;color:#1E3A55;font-size:.9rem;line-height:1.55;}
+.md-list{margin:0 0 12px;padding-left:18px;}
+.md-list li{margin:2px 0;}
+.md-h{margin:12px 0 6px;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:#3D6789;}
+.md-table-wrap{overflow-x:auto;}
+.md-table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:lining-nums tabular-nums;text-align:center;}
+.md-table th,.md-table td{padding:7px 6px;border-bottom:1px solid rgba(61,103,137,.14);}
+.md-table thead th{background:#EAF3FB;color:#1E3A55;font-weight:500;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;}
+.md-table tbody th{font-weight:500;color:#1E3A55;}
+.md-note{margin:10px 0 0;font-size:.78rem;color:#4A6680;}
 </style>
 </head>
 <body>
@@ -193,6 +208,20 @@
           <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-mockneck" value="S"><span>S</span></label><label><input type="radio" name="size-mockneck" value="M"><span>M</span></label><label><input type="radio" name="size-mockneck" value="L"><span>L</span></label><label><input type="radio" name="size-mockneck" value="XL"><span>XL</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy" data-add-sized="mockneck">Add to Cart &middot; $60</button>
           <p class="merch-pre-note">Pick up at class, or we&rsquo;ll ship it for $4.99.</p>
+          <details class="merch-details">
+            <summary>Details &amp; size chart</summary>
+            <div class="md-body">
+              <ul class="md-list">
+                <li>95% cotton, 5% elastane for a soft feel with a little stretch</li>
+                <li>Oversized, drop-shoulder fit</li>
+                <li>White ribbed mock-neck collar, cuffs and hem</li>
+                <li>No fleece lining, so it&rsquo;s lighter than a hoodie</li>
+              </ul>
+              <p class="md-h">Size chart</p>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Length</th><th scope="col">Sleeve</th></tr></thead><tbody><tr><th scope="row">S</th><td>45.28</td><td>27.95</td><td>19.69</td></tr><tr><th scope="row">M</th><td>47.24</td><td>28.35</td><td>20.08</td></tr><tr><th scope="row">L</th><td>49.21</td><td>28.74</td><td>20.47</td></tr><tr><th scope="row">XL</th><td>52.36</td><td>29.13</td><td>20.87</td></tr></tbody></table></div>
+              <p class="md-note">Measurements in inches. Between sizes? Size up for a roomier fit.</p>
+            </div>
+          </details>
         </div>
       </article>
       <article class="merch-item merch-soon">
@@ -209,6 +238,23 @@
           <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-set-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-set-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-set-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy" data-add-sized="set-yellow">Add to Cart &middot; $100</button>
           <p class="merch-pre-note">Pick up at class, or we&rsquo;ll ship it for $4.99.</p>
+          <details class="merch-details">
+            <summary>Details &amp; size chart</summary>
+            <div class="md-body">
+              <ul class="md-list">
+                <li>Sweatshirt and matching wide-leg sweatpants</li>
+                <li>36.8% cotton, 57.4% polyester, 5.8% other fibers: soft, cozy and holds its shape wash after wash</li>
+                <li>Relaxed drop-shoulder top with ribbed cuffs and hem</li>
+                <li>Elastic drawstring waist and side pockets</li>
+                <li>Machine washable</li>
+              </ul>
+              <p class="md-h">Sweatshirt</p>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th scope="col">Size</th><th scope="col">Bust</th><th scope="col">Shoulder</th><th scope="col">Sleeve</th><th scope="col">Length</th></tr></thead><tbody><tr><th scope="row">S</th><td>25.98</td><td>20.47</td><td>25.59</td><td>24.41</td></tr><tr><th scope="row">M</th><td>26.77</td><td>21.06</td><td>25.98</td><td>25.20</td></tr><tr><th scope="row">L</th><td>27.56</td><td>21.65</td><td>26.38</td><td>25.98</td></tr></tbody></table></div>
+              <p class="md-h">Sweatpants</p>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th scope="col">Size</th><th scope="col">Waist</th><th scope="col">Seat</th><th scope="col">Hem</th><th scope="col">Length</th></tr></thead><tbody><tr><th scope="row">S</th><td>12.60</td><td>19.69</td><td>10.63</td><td>39.37</td></tr><tr><th scope="row">M</th><td>13.39</td><td>20.47</td><td>11.02</td><td>40.16</td></tr><tr><th scope="row">L</th><td>14.17</td><td>21.26</td><td>11.42</td><td>40.94</td></tr></tbody></table></div>
+              <p class="md-note">Measurements in inches. Between sizes? Size up for a roomier fit.</p>
+            </div>
+          </details>
         </div>
       </article>
       <article class="merch-item merch-soon">
@@ -225,6 +271,19 @@
           <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatshirt-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatshirt-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy" data-add-sized="sweatshirt-yellow">Add to Cart &middot; $60</button>
           <p class="merch-pre-note">Pick up at class, or we&rsquo;ll ship it for $4.99.</p>
+          <details class="merch-details">
+            <summary>Details &amp; size chart</summary>
+            <div class="md-body">
+              <ul class="md-list">
+                <li>36.8% cotton, 57.4% polyester, 5.8% other fibers: soft, cozy and holds its shape wash after wash</li>
+                <li>Relaxed drop-shoulder fit with ribbed cuffs and hem</li>
+                <li>Machine washable</li>
+              </ul>
+              <p class="md-h">Size chart</p>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th scope="col">Size</th><th scope="col">Bust</th><th scope="col">Shoulder</th><th scope="col">Sleeve</th><th scope="col">Length</th></tr></thead><tbody><tr><th scope="row">S</th><td>25.98</td><td>20.47</td><td>25.59</td><td>24.41</td></tr><tr><th scope="row">M</th><td>26.77</td><td>21.06</td><td>25.98</td><td>25.20</td></tr><tr><th scope="row">L</th><td>27.56</td><td>21.65</td><td>26.38</td><td>25.98</td></tr></tbody></table></div>
+              <p class="md-note">Measurements in inches. Between sizes? Size up for a roomier fit.</p>
+            </div>
+          </details>
         </div>
       </article>
       <article class="merch-item merch-soon">
@@ -241,6 +300,20 @@
           <fieldset class="merch-sizes"><legend>Size</legend><label><input type="radio" name="size-sweatpants-yellow" value="S"><span>S</span></label><label><input type="radio" name="size-sweatpants-yellow" value="M"><span>M</span></label><label><input type="radio" name="size-sweatpants-yellow" value="L"><span>L</span></label></fieldset>
           <button type="button" class="cl-btn cl-btn-navy" data-add-sized="sweatpants-yellow">Add to Cart &middot; $50</button>
           <p class="merch-pre-note">Pick up at class, or we&rsquo;ll ship it for $4.99.</p>
+          <details class="merch-details">
+            <summary>Details &amp; size chart</summary>
+            <div class="md-body">
+              <ul class="md-list">
+                <li>36.8% cotton, 57.4% polyester, 5.8% other fibers: soft, cozy and holds its shape wash after wash</li>
+                <li>Wide, straight leg with a relaxed drape</li>
+                <li>Elastic drawstring waist and side pockets</li>
+                <li>Machine washable</li>
+              </ul>
+              <p class="md-h">Size chart</p>
+<div class="md-table-wrap"><table class="md-table"><thead><tr><th scope="col">Size</th><th scope="col">Waist</th><th scope="col">Seat</th><th scope="col">Hem</th><th scope="col">Length</th></tr></thead><tbody><tr><th scope="row">S</th><td>12.60</td><td>19.69</td><td>10.63</td><td>39.37</td></tr><tr><th scope="row">M</th><td>13.39</td><td>20.47</td><td>11.02</td><td>40.16</td></tr><tr><th scope="row">L</th><td>14.17</td><td>21.26</td><td>11.42</td><td>40.94</td></tr></tbody></table></div>
+              <p class="md-note">Measurements in inches. Between sizes? Size up for a roomier fit.</p>
+            </div>
+          </details>
         </div>
       </article>
       </div>
