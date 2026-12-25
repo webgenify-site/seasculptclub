@@ -3596,14 +3596,7 @@ Sent ${rec.createdAt}`;
               if (listId) await fetch("https://api.brevo.com/v3/contacts", { method: "POST", headers: H, body: JSON.stringify({ email: fields.email, updateEnabled: true, listIds: [listId] }) });
             } catch (e) { console.error("Brevo Florida list failed", e && e.message); }
           }
-          if (process.env.HUBSPOT_TOKEN) {
-            const up = (props) => fetch("https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert", { method: "POST", headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ inputs: [{ id: fields.email, idProperty: "email", properties: props }] }) });
-            try {
-              // ssc_location is a custom HubSpot dropdown (New Jersey / Florida). If it doesn't exist yet, still save the contact.
-              const r = await up({ email: fields.email, ssc_location: "Florida" });
-              if (!r.ok) await up({ email: fields.email });
-            } catch (e) {}
-          }
+          // Not sent to HubSpot on purpose: HubSpot syncs into the main Brevo list, which would mix Florida in with NJ.
         }
       }
       // Spam bot filter (owner asked Dec 18): pretend it went through, keep a copy, but don't email or save it as a message.
