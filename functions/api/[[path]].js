@@ -3567,7 +3567,20 @@ Sent ${rec.createdAt}`;
         fields.message = "Text sign-up: " + [fields.smsReminders === "yes" ? "class reminders & booking updates" : "", fields.smsOffers === "yes" ? "offers, new classes & events" : ""].filter(Boolean).join(" + ");
       } else {
         if (!EMAIL_RE.test(fields.email || "")) return reply(event, 400, { error: "Please enter a valid email address." });
-        if (form2 !== "newsletter" && !fields.message) return reply(event, 400, { error: "Please include a message." });
+        if (form2 !== "newsletter" && form2 !== "florida-list" && !fields.message) return reply(event, 400, { error: "Please include a message." });
+        if (form2 === "florida-list") {
+          // Keep Florida subscribers on their own list, apart from the main (NJ) newsletter.
+          fields.message = "Florida list signup (Naples / Fort Myers)";
+          try { await store(event).setJSON("fllist/" + fields.email, { email: fields.email, at: new Date().toISOString(), source: "seasculptclub.com/florida" }); } catch (e) {}
+          if (process.env.HUBSPOT_TOKEN) {
+            const up = (props) => fetch("https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert", { method: "POST", headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ inputs: [{ id: fields.email, idProperty: "email", properties: props }] }) });
+            try {
+              // ssc_location is a custom HubSpot dropdown (New Jersey / Florida). If it doesn't exist yet, still save the contact.
+              const r = await up({ email: fields.email, ssc_location: "Florida" });
+              if (!r.ok) await up({ email: fields.email });
+            } catch (e) {}
+          }
+        }
       }
       // Spam bot filter (owner asked Dec 18): pretend it went through, keep a copy, but don't email or save it as a message.
       if (form2 === "contact" && looksLikeSpam(fields.name, fields.message)) {
