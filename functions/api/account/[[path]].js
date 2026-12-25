@@ -464,7 +464,7 @@ const CANCEL_HOURS = 12; // old policy (bookings made before Dec 10, 2026)
 // (no cash back); later than that, nothing. Events (2-hour parties at venues) have no refunds.
 const NEW_POLICY_FROM = "2026-12-10";
 const CREDIT_HOURS = 48;
-const EVENT_IDS = new Set(["santa-dec5", "porta-dec16", "newyear-jan2", "santorini-jan24", "ponies-dec12", "friendsgiving-nov21", "pumpkins-oct18", "spooky-oct30"]);
+const EVENT_IDS = new Set(["galentines-feb13", "santa-dec5", "porta-dec16", "newyear-jan2", "santorini-jan24", "ponies-dec12", "friendsgiving-nov21", "pumpkins-oct18", "spooky-oct30"]);
 function isEvent(it) { return EVENT_IDS.has(it.catalogId) || (it.unitAmount || 0) >= 4500; }
 function newPolicy(booking) {
   const v = booking.intake && booking.intake.cancelPolicy && booking.intake.cancelPolicy.version;

@@ -33,6 +33,23 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sea Sculpt Club — Themed experiences, beach at sunset">
 <meta name="twitter:card" content="summary_large_image">
+<style>
+.loc-pick{background:#FBF8F1;padding:clamp(48px,7vw,88px) 0;text-align:center}
+.loc-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.loc-pick h2{font-family:"Cormorant Garamond",serif;font-weight:500;color:#1E3A55;font-size:clamp(2.2rem,4.4vw,3.4rem);margin:8px 0 28px}
+.loc-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.4vw,28px)}
+.loc-card{position:relative;display:block;border-radius:26px;overflow:hidden;aspect-ratio:4/5;max-height:560px;width:100%;text-decoration:none;box-shadow:0 18px 40px rgba(30,58,85,.16)}
+.loc-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.loc-card:hover img{transform:scale(1.04)}
+.loc-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,48,90,0) 40%,rgba(18,48,90,.78) 100%)}
+.loc-copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:clamp(18px,3vw,32px);text-align:left;color:#fff}
+.loc-copy h3{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(1.8rem,3vw,2.6rem);margin:8px 0 2px;color:#fff}
+.loc-copy p{margin:0 0 16px;font:400 .95rem "Jost",sans-serif;opacity:.92}
+.loc-tag{display:inline-block;background:rgba(255,255,255,.9);color:#12305A;border-radius:999px;padding:6px 12px;font:600 .62rem/1 "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.loc-tag-new{background:#FFF9BE;color:#3E2F00}
+.loc-btn{display:inline-block;background:#fff;color:#12305A;border-radius:999px;padding:13px 22px;font:600 .72rem/1 "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+@media(max-width:700px){.loc-grid{grid-template-columns:1fr}.loc-card{aspect-ratio:5/4}}
+</style>
 </head>
 <body>
 <header>
@@ -81,6 +98,25 @@
   </div>
 </section>
 
+<!-- Choose your location -->
+<section class="loc-pick" id="locations" data-show-from="2027-01-04" hidden>
+  <div class="loc-wrap">
+    <span class="eyebrow">Two shores, one club</span>
+    <h2>Choose your <span class="script">location.</span></h2>
+    <div class="loc-grid">
+      <a class="loc-card" href="classes.html#events">
+        <img src="assets/events-sunrise-catcow.jpg" alt="Beach Pilates class at sunrise on the Jersey Shore">
+        <div class="loc-copy"><span class="loc-tag">Now booking</span><h3>Jersey Shore, NJ</h3><p>Long Branch &middot; Asbury Park &middot; Monmouth County</p><span class="loc-btn">See NJ classes</span></div>
+      </a>
+      <a class="loc-card" href="/florida">
+        <img src="assets/accent-palm-water.jpg" alt="Palm trees over the water in Southwest Florida">
+        <div class="loc-copy"><span class="loc-tag loc-tag-new">New &middot; Feb 2027</span><h3>Southwest Florida</h3><p>Naples &middot; Fort Myers</p><span class="loc-btn">See FL classes</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>(function(){var t;try{t=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date())}catch(e){t=new Date().toISOString().slice(0,10)}document.querySelectorAll("[data-show-from]").forEach(function(el){if(t>=el.getAttribute("data-show-from"))el.hidden=false})})();</script>
 
 <!-- Upcoming classes -->
 <section class="hx-section sand-surface" id="upcoming">
@@ -357,7 +393,7 @@
 </footer>
 <script src="js/script.js?v=cf14"></script>
 <script src="js/dates.js?v=cf7"></script>
-<script src="js/cart.js?v=cf74" defer></script>
+<script src="js/cart.js?v=cf75" defer></script>
 <script src="js/winter.js?v=11" defer></script>
 </body>
 </html>

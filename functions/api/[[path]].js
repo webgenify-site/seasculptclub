@@ -307,6 +307,17 @@ var require_catalog = __commonJS({
         amount: 4500,
         maxQty: 10
       },
+      "galentines-feb13": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout. Florida (Naples Grande).
+        className: "Galentine's Pilates & Brunch",
+        date: "2027-02-13",
+        dateLabel: "Saturday, February 13, 2027",
+        time: "10:00 AM–12:00 PM",
+        location: "Clam Pass Beach at Naples Grande Beach Resort, Naples, FL",
+        amount: 3500,
+        maxQty: 10
+      },
       "puppies-feb21": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
@@ -3438,7 +3449,8 @@ var require_form = __commonJS({
       newsletter: "Newsletter signup",
       "sms-optin": "Text message signup",
       "private-inquiry": "Private session question",
-      ambassador: "Ambassador application"
+      ambassador: "Ambassador application",
+      "florida-list": "Florida list signup"
     };
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);
