@@ -3572,6 +3572,30 @@ Sent ${rec.createdAt}`;
           // Keep Florida subscribers on their own list, apart from the main (NJ) newsletter.
           fields.message = "Florida list signup (Naples / Fort Myers)";
           try { await store(event).setJSON("fllist/" + fields.email, { email: fields.email, at: new Date().toISOString(), source: "seasculptclub.com/florida" }); } catch (e) {}
+          if (process.env.BREVO_API_KEY) {
+            // Brevo is where emails are sent from: put Florida sign-ups on their own Brevo list ("Sea Sculpt Florida"), created on first use.
+            try {
+              const H = { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json", accept: "application/json" };
+              let listId = parseInt(process.env.BREVO_FL_LIST_ID || "0", 10) || 0;
+              if (!listId) { try { const c = await store(event).get("config/brevo-fl-list"); listId = parseInt((c && c.id) || "0", 10) || 0; } catch (e) {} }
+              if (!listId) {
+                const lr = await fetch("https://api.brevo.com/v3/contacts/lists?limit=50&offset=0", { headers: H });
+                const ld = await lr.json().catch(() => ({}));
+                const hit = (ld.lists || []).find((l) => String(l.name).toLowerCase() === "sea sculpt florida");
+                if (hit) listId = hit.id;
+                else {
+                  const fr = await fetch("https://api.brevo.com/v3/contacts/folders?limit=10&offset=0", { headers: H });
+                  const fd = await fr.json().catch(() => ({}));
+                  let folderId = fd.folders && fd.folders[0] && fd.folders[0].id;
+                  if (!folderId) { const nf = await fetch("https://api.brevo.com/v3/contacts/folders", { method: "POST", headers: H, body: JSON.stringify({ name: "Sea Sculpt" }) }); folderId = (await nf.json().catch(() => ({}))).id; }
+                  const cr = await fetch("https://api.brevo.com/v3/contacts/lists", { method: "POST", headers: H, body: JSON.stringify({ name: "Sea Sculpt Florida", folderId }) });
+                  listId = (await cr.json().catch(() => ({}))).id || 0;
+                }
+                if (listId) { try { await store(event).setJSON("config/brevo-fl-list", { id: listId }); } catch (e) {} }
+              }
+              if (listId) await fetch("https://api.brevo.com/v3/contacts", { method: "POST", headers: H, body: JSON.stringify({ email: fields.email, updateEnabled: true, listIds: [listId] }) });
+            } catch (e) { console.error("Brevo Florida list failed", e && e.message); }
+          }
           if (process.env.HUBSPOT_TOKEN) {
             const up = (props) => fetch("https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert", { method: "POST", headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ inputs: [{ id: fields.email, idProperty: "email", properties: props }] }) });
             try {
