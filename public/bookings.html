@@ -218,6 +218,7 @@
     <button role="tab" data-view="giftcards" aria-selected="false">eGift &amp; class codes</button>
     <button role="tab" data-view="pos" aria-selected="false">Sell in person</button>
     <button role="tab" data-view="waitlist" aria-selected="false">Merch</button>
+    <button role="tab" data-view="waivers" aria-selected="false">Waivers</button>
     <button role="tab" data-view="forms" aria-selected="false">Form messages</button>
   </div>
   <div class="toolbar">
@@ -684,6 +685,23 @@
   }
   function groupKey(r, it) { return (it.className || "Unknown") + "||" + (it.date || it.dateLabel || ""); }
   var FORM_NAMES = { contact: "Contact", newsletter: "Newsletter signup", "private-inquiry": "Private session question" };
+  function renderWaivers() {
+    var rows = data.waivers || [];
+    if (!rows.length) { $("list").innerHTML = '<div class="empty">No waivers signed yet. Guests sign at seasculptclub.com/sign (QR code at seasculptclub.com/qr).</div>'; return; }
+    var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    var dayOf = function (r) { return new Date(r.at).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); };
+    var groups = {};
+    rows.forEach(function (r) { var d = dayOf(r); (groups[d] = groups[d] || []).push(r); });
+    var todayN = (groups[today] || []).length;
+    $("list").innerHTML = '<p class="note" style="font-size:1.05rem"><strong>' + todayN + '</strong> signed today · ' + rows.length + ' total. Tap Refresh to see new signatures.</p>' +
+      Object.keys(groups).sort().reverse().map(function (d) {
+        var g = groups[d], label = new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+        return '<section class="group"><h3>' + esc(label) + (d === today ? ' (today)' : '') + ' · ' + g.length + ' signed</h3><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th>Party</th><th>Signed</th><th>Minor</th><th>Photos OK</th><th>Email</th><th>Phone</th></tr></thead><tbody>' +
+          g.slice().reverse().map(function (r, i) {
+            return '<tr><td>' + (i + 1) + '</td><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.party) + '</td><td>' + esc(new Date(r.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + '</td><td>' + esc(r.minor) + '</td><td>' + (r.photos ? "Yes" : "<strong>No</strong>") + '</td><td><a class="ref" href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a></td><td>' + esc(r.phone) + '</td></tr>';
+          }).join("") + '</tbody></table></div></section>';
+      }).join("");
+  }
   function renderForms() {
     var rows = data.forms || [];
     if (!rows.length) { $("list").innerHTML = '<div class="empty">No form messages yet. Newsletter signups and messages from the website appear here.</div>'; return; }
@@ -1054,6 +1072,7 @@
     if (view === "events") return renderEvents();
     if (view === "members") return renderMembers();
     if (view === "forms") return renderForms();
+    if (view === "waivers") return renderWaivers();
     if (view === "waitlist") return renderMerch();
     if (view === "pos") return renderPos();
     if (view === "giftcards") return renderGiftCards();
@@ -1115,7 +1134,7 @@
     view = v;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-view") === v)); });
     $("checkOnlyWrap").hidden = v !== "recovered";
-    var simple = v === "forms" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows" || v === "revenue" || v === "events";
+    var simple = v === "forms" || v === "waivers" || v === "waitlist" || v === "pos" || v === "giftcards" || v === "rosters" || v === "members" || v === "sales" || v === "noshows" || v === "revenue" || v === "events";
     $("salesCtl").hidden = v !== "sales"; $("csv").hidden = v === "sales" || v === "revenue" || v === "events" || v === "noshows" || v === "waitlist" || v === "pos";
     $("classFilter").hidden = simple; $("showTest").parentNode.hidden = simple;
     $("showPastRosterWrap").hidden = v !== "rosters"; $("addBookingBtn").hidden = v !== "rosters"; $("memberSearch").hidden = v !== "members";
@@ -1137,6 +1156,8 @@
       ? "Ring up merch at class: tap what they're buying, then show them the QR code. They pay on their own phone (Apple Pay, Google Pay or card) and get an emailed receipt. Stock and the Merch tab update automatically."
       : v === "waitlist"
       ? "Everything merch, live from the website: money spent vs. made, stock left by size, listings and margins, who bought what, and preorders (no payment yet). Your own test orders are left out."
+      : v === "waivers"
+      ? "Everyone who signed the private party waiver (seasculptclub.com/sign), grouped by day with a count. Download CSV keeps a copy of every signature."
       : v === "forms"
       ? "Newsletter signups and messages sent through the website, newest first. Each one is also emailed to you once email is set up."
       : v === "bookings"
@@ -1152,7 +1173,7 @@
       return r.blob().then(function (b) {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(b);
-        a.download = view === "members" ? "sea-sculpt-members.csv" : view === "recovered" ? "sea-sculpt-past-payments.csv" : view === "forms" ? "sea-sculpt-form-messages.csv" : view === "giftcards" ? "sea-sculpt-egift-cards.csv" : "sea-sculpt-bookings.csv";
+        a.download = view === "members" ? "sea-sculpt-members.csv" : view === "recovered" ? "sea-sculpt-past-payments.csv" : view === "forms" ? "sea-sculpt-form-messages.csv" : view === "waivers" ? "sea-sculpt-waivers.csv" : view === "giftcards" ? "sea-sculpt-egift-cards.csv" : "sea-sculpt-bookings.csv";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
       });

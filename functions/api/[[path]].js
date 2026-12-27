@@ -2714,6 +2714,17 @@ var require_admin_bookings = __commonJS({
       if (view === "merch") {
         return json(200, { view, records: await require_inventory().adminView(event) });
       }
+      if (view === "waivers") {
+        const rows = (await db.getAll("waivers/")).map((x) => x.value).filter(Boolean)
+          .map((w) => ({ at: w.at, name: w.name || "", email: w.email || "", phone: w.phone || "", party: w.party || "", minor: w.minor || "", signature: w.signature || "", photos: w.cPhoto === "yes", version: w.version || "" }))
+          .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+        if (q.format === "csv") {
+          const cell = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+          const csv = ["Signed at,Name,Email,Phone,Party,Minor signed for,Signature,Photos OK,Waiver version"].concat(rows.map((r) => [r.at, r.name, r.email, r.phone, r.party, r.minor, r.signature, r.photos ? "yes" : "no", r.version].map(cell).join(","))).join("\n");
+          return { statusCode: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="sea-sculpt-waivers.csv"', "Cache-Control": "no-store" }, body: csv };
+        }
+        return json(200, { view, count: rows.length, records: rows });
+      }
       if (view === "forms") {
         const forms = await listForms(db);
         if (q.format === "csv") {
