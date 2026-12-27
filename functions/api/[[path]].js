@@ -3450,7 +3450,8 @@ var require_form = __commonJS({
       "sms-optin": "Text message signup",
       "private-inquiry": "Private session question",
       ambassador: "Ambassador application",
-      "florida-list": "Florida list signup"
+      "florida-list": "Florida list signup",
+      "party-waiver": "Private party waiver signed"
     };
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -3567,6 +3568,15 @@ Sent ${rec.createdAt}`;
         fields.message = "Text sign-up: " + [fields.smsReminders === "yes" ? "class reminders & booking updates" : "", fields.smsOffers === "yes" ? "offers, new classes & events" : ""].filter(Boolean).join(" + ");
       } else {
         if (!EMAIL_RE.test(fields.email || "")) return reply(event, 400, { error: "Please enter a valid email address." });
+        if (form2 === "party-waiver") {
+          if (!fields.name || !fields.signature) return reply(event, 400, { error: "Please enter your name and signature." });
+          if (fields.cRisk !== "yes" || fields.cHealth !== "yes" || fields.cRelease !== "yes" || fields.cAdult !== "yes") return reply(event, 400, { error: "Please check all the required boxes." });
+          const at = new Date().toISOString();
+          const ip = clean(event.headers && (event.headers["cf-connecting-ip"] || event.headers["x-forwarded-for"] || ""), 60);
+          const ua = clean(event.headers && (event.headers["user-agent"] || ""), 300);
+          try { await store(event).setJSON("waivers/" + at + "-" + randomHex(4), { ...fields, waiver: "Liability Waiver & Release, version Dec 18, 2026", page: "seasculptclub.com/sign", ip, userAgent: ua, at }); } catch (e) { console.error("Could not save waiver:", e && e.message); }
+          fields.message = `Signed waiver (v. Dec 18, 2026)${fields.party ? " for " + fields.party : ""}. Signature: ${fields.signature}.${fields.minor ? " Signing as parent/guardian for minor: " + fields.minor + "." : " Confirmed 18+."} Photos OK: ${fields.cPhoto === "yes" ? "yes" : "no"}. Signed ${at}.`;
+        }
         if (form2 !== "newsletter" && form2 !== "florida-list" && !fields.message) return reply(event, 400, { error: "Please include a message." });
         if (form2 === "florida-list") {
           // Keep Florida subscribers on their own list, apart from the main (NJ) newsletter.
