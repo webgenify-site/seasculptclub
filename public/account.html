@@ -72,7 +72,7 @@
 <script>
   // Holiday header (Dec 2026): shows until Jan 2, 2027 (Eastern), then the normal Welcome image comes back on its own.
   (function () {
-    if (Date.now() >= Date.parse("2027-01-02T05:00:00Z")) return;
+    return; // holiday header retired Dec 28, 2026
     var h = document.querySelector(".acct-hero"); if (!h) return;
     h.classList.add("is-holiday"); h.setAttribute("aria-label", "Season's greetings from Sea Sculpt Club");
     var o = function (src, cls) { return '<img class="hh-orn ' + cls + '" src="assets/' + src + '" alt="" aria-hidden="true">'; };
@@ -657,6 +657,5 @@
 </footer>
 <script src="js/script.js?v=cf14"></script>
 <script src="js/cart.js?v=cf75" defer></script>
-<script src="js/winter.js?v=11" defer></script>
 </body>
 </html>
