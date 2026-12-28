@@ -703,6 +703,10 @@ var require_giftcodes = __commonJS({
         if (nowIso > P.endsAt) return { error: `Sorry, ${c} has ended.`, code: c };
         await db.setJSON(keyOf(c), { code: c, uses: [], holds: {}, byEmail: {}, createdAt: nowIso }, { onlyIfNew: true });
       }
+      if (c === "SSC-BDAY-JUST") {
+        // Birthday gift for Justine Colucci (Jan 12): $10 off one class or event (not merch), her email only, ends Feb 11, 2027 (Eastern).
+        await db.setJSON(keyOf(c), { code: "SSC-BDAY-JUST", kind: "pack", credits: 1, creditValue: 1000, maxPerBooking: 1, onlyFor: null, uses: [], holds: {}, expiring: { n: 1, expiresAt: "2027-02-12T04:59:59.999Z" }, ownerEmail: "j.colucci92@gmail.com", toName: "Justine Colucci", toEmail: "j.colucci92@gmail.com", fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null, giftName: "Happy Birthday, Justine! $10 off a class or event", createdAt: (/* @__PURE__ */ new Date()).toISOString(), compedByOwner: true, birthday: true }, { onlyIfNew: true });
+      }
       if (c === "SSC-PVBD-8HQJ") {
         // Owner's one-time free spot for Holiday Spritz & Sculpt (Dec 16); created on first use if not there yet.
         await db.setJSON(keyOf(c), { code: c, kind: "pack", credits: 1, creditValue: 4500, maxPerBooking: 1, onlyFor: ["porta-dec16"], uses: [], holds: {}, expiring: null, ownerEmail: null, toName: "", toEmail: "", fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null, giftName: "Free spot: Holiday Spritz & Sculpt (one use)", createdAt: (/* @__PURE__ */ new Date()).toISOString(), compedByOwner: true }, { onlyIfNew: true });
@@ -3067,6 +3071,8 @@ var require_admin_bookings = __commonJS({
           await db.setJSON("seedremove/blue-sweats-preorder", { at: new Date().toISOString(), found: hits.length, removed: hits.length === 1 ? hits[0][0] : null });
         }
       } catch (e) { console.error("Seed preorder removal failed:", e && e.message); }
+      // Birthday code for Justine Colucci: $10 off one class or event, ends Feb 11, 2027.
+      try { await db.setJSON("giftcodes/SSC-BDAY-JUST", { code: "SSC-BDAY-JUST", kind: "pack", credits: 1, creditValue: 1000, maxPerBooking: 1, onlyFor: null, uses: [], holds: {}, expiring: { n: 1, expiresAt: "2027-02-12T04:59:59.999Z" }, ownerEmail: "j.colucci92@gmail.com", toName: "Justine Colucci", toEmail: "j.colucci92@gmail.com", fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null, giftName: "Happy Birthday, Justine! $10 off a class or event", createdAt: (/* @__PURE__ */ new Date()).toISOString(), compedByOwner: true, birthday: true }, { onlyIfNew: true }); } catch (e) { console.error("Seed birthday code failed:", e && e.message); }
       // One-time free code the owner asked for: one $45 spot at Holiday Spritz & Sculpt (Dec 16), single use.
       try {
         await db.setJSON("giftcodes/SSC-PVBD-8HQJ", {
@@ -3679,7 +3685,7 @@ var require_send_gifts = __commonJS({
   "cf/src/functions/send-gifts.js"(exports) {
     var { store } = require_store();
     var { sendDueGifts, isDue } = require_gifts();
-    var { sha256, timingSafeEqual } = require_webcrypto();
+    var { sha256, timingSafeEqual, randomBytes } = require_webcrypto();
     async function run(event, now) {
       const db = store(event);
       const { blobs } = await db.list({ prefix: "bookings/" });
@@ -3697,8 +3703,9 @@ var require_send_gifts = __commonJS({
       }
       let birthdays = null, milestones = null;
       try { birthdays = await birthdayDigest(db, now); } catch (e) { console.error("birthday digest failed:", e); birthdays = "error"; }
+      let bdayGifts = null; try { bdayGifts = await birthdayGifts(db, now); } catch (e) { console.error("birthday gifts failed:", e); bdayGifts = "error"; }
       try { milestones = await milestoneDigest(db, now); } catch (e) { console.error("milestone digest failed:", e); milestones = "error"; }
-      return { bookingsWithDueGifts: checked, birthdays, milestones };
+      return { bookingsWithDueGifts: checked, birthdays, milestones, bdayGifts };
     }
     // Once a day (from 8 AM Eastern), email the owner whose birthday it is. Runs on the hourly gift timer.
     async function birthdayDigest(db, now) {
@@ -3743,6 +3750,64 @@ var require_send_gifts = __commonJS({
         return "send failed, will retry next hour";
       }
     }
+    // Birthday gifts (owner asked Dec 28): on each customer's birthday (from 9 AM Eastern) email them a personal
+    // $10-off code for one class or event (not merch), good for 30 days, their email only. Once per person per year.
+    var MANUAL_BIRTHDAYS = [{ email: "j.colucci92@gmail.com", name: "Justine Colucci", mmdd: "01-12", code: "SSC-BDAY-JUST" }];
+    async function birthdayGifts(db, now) {
+      const at = now ? new Date(now) : new Date();
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(at).map((x) => [x.type, x.value]));
+      const today = parts.year + "-" + parts.month + "-" + parts.day;
+      if (+parts.hour < 9) return "before 9am";
+      if (await db.get("bdaygifts/" + today, { type: "json" })) return "already done";
+      const y = +parts.year, leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0, mmdd = parts.month + "-" + parts.day;
+      const isToday = (bd) => bd === mmdd || (!leap && bd === "02-29" && mmdd === "02-28");
+      const people = {};
+      for (const row of await db.getAll("users/")) {
+        const u = row.value;
+        if (!u || !u.email || !/^\d{4}-\d{2}-\d{2}$/.test(String(u.birthday || ""))) continue;
+        if (u.comms && u.comms.email === false) continue;
+        if (isToday(u.birthday.slice(5))) people[String(u.email).toLowerCase()] = { email: String(u.email).toLowerCase(), name: u.name || "" };
+      }
+      for (const m of MANUAL_BIRTHDAYS) if (isToday(m.mmdd)) people[m.email] = { ...(people[m.email] || {}), email: m.email, name: (people[m.email] && people[m.email].name) || m.name, code: m.code };
+      const d30 = new Date(Date.parse(today + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10);
+      const expiresAt = new Date(d30 + "T23:59:59.999-05:00").toISOString();
+      const endsNice = new Date(d30 + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const mk = () => { const b = randomBytes(8); let t = ""; for (let i = 0; i < 8; i++) t += A[b[i] % A.length]; return "SSC-" + t.slice(0, 4) + "-" + t.slice(4); };
+      let sent = 0, failed = 0;
+      for (const p of Object.values(people)) {
+        const mark = "bdaygift/" + y + "/" + p.email;
+        const prev = await db.get(mark, { type: "json" });
+        if (prev && prev.sent) continue;
+        const code = (prev && prev.code) || p.code || mk();
+        const first = String(p.name || "").trim().split(/\s+/)[0] || "there";
+        const existing = await db.get("giftcodes/" + code, { type: "json" });
+        const rec = { code, kind: "pack", credits: 1, creditValue: 1000, maxPerBooking: 1, onlyFor: null, uses: (existing && existing.uses) || [], holds: (existing && existing.holds) || {}, expiring: { n: 1, expiresAt }, ownerEmail: p.email, toName: p.name || "", toEmail: p.email, fromName: "Sea Sculpt Club", fromEmail: "", purchaseRef: null, purchaseBookingId: null, giftName: `Happy Birthday${first !== "there" ? ", " + first : ""}! $10 off a class or event`, createdAt: (existing && existing.createdAt) || at.toISOString(), compedByOwner: true, birthday: true };
+        await db.setJSON("giftcodes/" + code, rec);
+        await db.setJSON(mark, { code, at: at.toISOString(), sending: true });
+        const site = process.env.SITE_URL || "https://seasculptclub.com";
+        const html = `<div style="font-family:Georgia,serif;color:#12314F;max-width:560px;margin:0 auto;padding:8px 4px">` +
+          `<h1 style="font-weight:400;font-size:30px;margin:0 0 12px">Happy birthday, ${esc(first)}! \uD83C\uDF82</h1>` +
+          `<p style="font-size:16px;line-height:1.6">From all of us at Sea Sculpt Club, we hope your day is as sunny as a morning on the beach. To celebrate you, here's a little birthday gift:</p>` +
+          `<div style="background:#FFF9BE;border-radius:16px;padding:20px;text-align:center;margin:18px 0"><div style="font-family:Arial,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#3D6789">$10 off a class or event</div>` +
+          `<div style="font-family:Arial,sans-serif;font-size:26px;font-weight:bold;letter-spacing:.08em;margin:8px 0;color:#12305A">${esc(code)}</div>` +
+          `<div style="font-family:Arial,sans-serif;font-size:13px;color:#4A6683">Good through ${esc(endsNice)} \u00B7 one use</div></div>` +
+          `<p style="font-size:15px;line-height:1.6">Add any class or event to your cart, then tap \"Have a promo code, eGift or class pack code?\" at checkout and enter your code, using this email address (${esc(p.email)}). Merch isn't included.</p>` +
+          `<p style="text-align:center;margin:24px 0"><a href="${site}/classes" style="background:#12305A;color:#fff;text-decoration:none;border-radius:999px;padding:14px 28px;font-family:Arial,sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase">Book a class</a></p>` +
+          `<p style="font-size:15px;line-height:1.6">Have the best birthday!<br>Amanda &amp; the Sea Sculpt Club team \uD83D\uDC99</p></div>`;
+        const text = `Happy birthday, ${first}! \uD83C\uDF82\n\nTo celebrate you, here's $10 off a Sea Sculpt class or event.\n\nYour code: ${code}\nGood through ${endsNice}, one use.\n\nAdd a class or event to your cart, then tap "Have a promo code, eGift or class pack code?" at checkout and enter your code, using this email address (${p.email}). Merch isn't included.\n\nBook: ${site}/classes\n\nHave the best birthday!\nAmanda & the Sea Sculpt Club team`;
+        try {
+          const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": "bdaygift-" + y + "-" + p.email }, body: JSON.stringify({ from: process.env.BOOKING_EMAIL_FROM || "Sea Sculpt Club <bookings@seasculptclub.com>", to: [p.email], reply_to: process.env.FORMS_EMAIL_TO || "seasculptclub@gmail.com", subject: `Happy birthday, ${first}! A little gift from Sea Sculpt \uD83C\uDF82`, text, html }) });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          await db.setJSON(mark, { code, at: at.toISOString(), sent: true, expiresAt });
+          sent++;
+        } catch (e) { failed++; await db.setJSON(mark, { code, at: at.toISOString(), sent: false, error: String(e && e.message) }); }
+      }
+      if (!failed) await db.setJSON("bdaygifts/" + today, { at: at.toISOString(), sent });
+      return `sent ${sent}${failed ? ", failed " + failed + " (will retry)" : ""}`;
+    }
+    exports._birthdayGifts = birthdayGifts;
     // Once a day (from 8 AM Eastern): who just reached 10, 50 or 100 classes? Email the owner once per person per milestone.
     var MILESTONES = [10, 50, 100];
     async function milestoneDigest(db, now) {
@@ -4170,6 +4235,14 @@ async function onRequest(context) {
     path: url.pathname,
     db: env && env.DB
   };
+  try {
+    const hr = Math.floor(Date.now() / 36e5);
+    if (globalThis.__sscBdayHr !== hr && name !== "stripe-webhook" && name !== "paypal-webhook") {
+      globalThis.__sscBdayHr = hr;
+      const job = require_send_gifts()._birthdayGifts(require_store().store(event)).catch((e) => console.error("birthday gifts (lazy) failed:", e && e.message));
+      if (context.waitUntil) context.waitUntil(job);
+    }
+  } catch (e) {}
   let r;
   try {
     r = await handler8(event);
