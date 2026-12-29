@@ -1,0 +1,28 @@
+name: Site check (links + speed)
+
+on:
+  schedule:
+    - cron: "17 12 1,15 * *"   # 1st and 15th of each month, about 7:17 AM Eastern
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site to check"
+        default: "https://seasculptclub.com"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check every page, link and speed
+        run: node tools/site-check.mjs "${{ github.event.inputs.url || 'https://seasculptclub.com' }}"
+      - name: Save report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-check-report
+          path: site-check-report.md

@@ -4189,7 +4189,18 @@ var require_inventory = __commonJS({
   }
 });
 var inventory = require_inventory();
+// Speed check for the site monitor: times the database work behind checkout (no customer data returned).
+async function healthHandler(event) {
+  const db = require_store().store(event);
+  const t = {};
+  const time = async (k, fn) => { const s = Date.now(); let n = null; try { n = await fn(); } catch (e) { t[k + "Error"] = String(e && e.message || e).slice(0, 120); } t[k + "Ms"] = Date.now() - s; return n; };
+  const rows = await time("bookingsRead", () => db.getAll("bookings/"));
+  await time("stockCheck", async () => { require_inventory().reset(); await require_inventory().compute(event); });
+  await time("loyaltyCheck", () => require_loyalty().status(db, "site-monitor@seasculptclub.com", ""));
+  return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify({ ok: !Object.keys(t).some((k) => k.endsWith("Error")), bookings: rows ? rows.length : null, ...t, at: new Date().toISOString() }) };
+}
 var HANDLERS = {
+  "health": healthHandler,
   "create-checkout": createCheckout.handler,
   "stripe-webhook": stripeWebhook.handler,
   "admin-bookings": adminBookings.handler,
