@@ -1,4 +1,17 @@
 var PINKMAS_EXPIRES = "2027-02-23T04:59:59.000Z";
+// Free bonus class that comes with a $45 eGift card: good for 2 months from purchase, through the end of that day (Eastern).
+// (Promotional and free, so it can expire. The paid eGift card itself never expires.)
+function bonusClassEnds(fromMs) {
+  const d = new Date(fromMs || Date.now());
+  const et = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  let y = et.getFullYear(), m = et.getMonth() + 2, day = et.getDate();
+  y += Math.floor(m / 12); m %= 12;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); if (day > last) day = last;
+  const ymd = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const probe = new Date(ymd + "T12:00:00Z");
+  const off = probe.toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" }).includes("EDT") ? "-04:00" : "-05:00";
+  return { iso: new Date(ymd + "T23:59:59.999" + off).toISOString(), nice: probe.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) };
+}
 // ---- Accounts: every buyer gets a Sea Sculpt Club account (signs in at /account with an email link) ----
 async function ensureAccountForBooking(db, booking, env) {
   try {
@@ -694,7 +707,7 @@ var require_giftcodes = __commonJS({
             holds: {},
             maxPerBooking: null,
             ownerEmail: null,
-            expiring: null,
+            expiring: { n: cat.bonus.credits * (it.spots || 1), expiresAt: bonusClassEnds(Date.parse(booking.createdAt || "") || Date.now()).iso },
             toName: booking.purchaser && booking.purchaser.name || "",
             toEmail: booking.purchaser && booking.purchaser.email || "",
             fromName: "",
@@ -874,8 +887,8 @@ var require_email = __commonJS({
           const bn = it.bonusCode ? (CATALOG[it.catalogId] && CATALOG[it.catalogId].bonus ? CATALOG[it.catalogId].bonus.credits : 1) * (it.spots || 1) : 0;
           const bt = bn ? `
   Your free class: ${it.bonusCode}
-  A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at seasculptclub.com/classes and enter the code at checkout.` : "";
-          const bh = bn ? `<br><br><strong>Your free class:</strong> <strong style="letter-spacing:.08em">${esc(it.bonusCode)}</strong><br>A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each). Add any class to your cart at <a href="https://seasculptclub.com/classes" style="color:#3D6789">seasculptclub.com/classes</a> and enter the code at checkout.` : "";
+  A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each), good through ${bonusClassEnds(Date.parse(booking.createdAt || "") || Date.now()).nice}. Add any class to your cart at seasculptclub.com/classes and enter the code at checkout.` : "";
+          const bh = bn ? `<br><br><strong>Your free class:</strong> <strong style="letter-spacing:.08em">${esc(it.bonusCode)}</strong><br>A thank-you for buying ${CATALOG[it.catalogId] && CATALOG[it.catalogId].amount === 4500 ? "a $45" : "a $50"} eGift card. It covers ${bn} class ${bn === 1 ? "spot" : "spots"} (up to $35 each), good through ${esc(bonusClassEnds(Date.parse(booking.createdAt || "") || Date.now()).nice)}. Add any class to your cart at <a href="https://seasculptclub.com/classes" style="color:#3D6789">seasculptclub.com/classes</a> and enter the code at checkout.` : "";
           return {
             text: `${it.className} \xD7 ${it.spots}
 ` + gl.map((x) => x.t).join("\n") + `
