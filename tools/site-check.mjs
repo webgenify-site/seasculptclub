@@ -12,7 +12,7 @@ const BIG_IMAGE_KB = 900;      // images bigger than this slow phones down
 const SEEDS = ["/", "/classes", "/buy", "/merch", "/account", "/parties", "/bachelorette", "/privates", "/about", "/contact",
   "/collaborate", "/wellness", "/blog", "/class-packs", "/waiver", "/terms", "/privacy", "/florida", "/sign"];
 const APIS = ["/api/inventory", "/api/get-posts", "/api/paypal-config"];
-const SKIP = [/^mailto:/i, /^tel:/i, /^sms:/i, /^javascript:/i, /^#/, /^data:/i, /\{|\$\{/];
+const SKIP = [/\/cdn-cgi\//, /^mailto:/i, /^tel:/i, /^sms:/i, /^javascript:/i, /^#/, /^data:/i, /\{|\$\{/];
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 SeaSculptSiteCheck/1.0";
 
 const problems = [], warnings = [], pages = [], apis = [];
@@ -31,6 +31,7 @@ async function timed(url, opts = {}) {
 
 function linksIn(html, pageUrl) {
   const out = new Set();
+  html = html.replace(/<link[^>]+rel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi, "");
   const re = /\b(?:href|src|srcset|data-src|poster)\s*=\s*("([^"]*)"|'([^']*)')/gi;
   let m;
   while ((m = re.exec(html))) {
@@ -82,7 +83,7 @@ async function worker() {
       else if (/^image\//.test(r.type) && r.size > BIG_IMAGE_KB * 1024) warnings.push(`Large image **${u.pathname}** (${Math.round(r.size / 1024)} KB) on ${from}: may load slowly on phones.`);
     } else if (r.status === 404 || r.status === 410 || r.status === 0) {
       (r.status === 0 ? warnings : problems).push(`Outside link **${l}** ${r.status ? "is gone (" + r.status + ")" : "didn't answer (" + r.error + ")"}, on ${from}.`);
-    } else if (r.status >= 400 && ![401, 403, 405, 429, 999].includes(r.status)) {
+    } else if (r.status >= 400 && ![401, 403, 405, 429, 999].includes(r.status) && !/(facebook|instagram|tiktok|linkedin)\.com$/i.test(u.host)) {
       warnings.push(`Outside link **${l}** answered ${r.status}, on ${from}.`);
     }
   }

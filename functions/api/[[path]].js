@@ -3421,7 +3421,26 @@ var require_get_posts = __commonJS({
         body: pick(f, ["Body", "Content"]) || ""
       };
     }
-    exports.handler = async function() {
+    // Saved copy of the posts so the blog doesn't wait on Airtable every time (Airtable image links expire after
+    // a couple of hours, so the copy is refreshed in the background once it is 10 minutes old, and never used past 1 hour).
+    var POSTS_FRESH_MS = 10 * 60 * 1e3, POSTS_MAX_MS = 60 * 60 * 1e3;
+    exports.handler = async function(event) {
+      let db = null;
+      try { db = require_store().store(event); } catch (e) {}
+      const cached = db ? await db.get("config/posts-cache").catch(() => null) : null;
+      const age = cached && cached.at ? Date.now() - Date.parse(cached.at) : Infinity;
+      const refresh = async () => {
+        const r = await fetchPosts();
+        if (r.statusCode === 200 && db) { try { await db.setJSON("config/posts-cache", { at: new Date().toISOString(), body: r.body }); } catch (e) {} }
+        return r;
+      };
+      if (cached && age < POSTS_MAX_MS) {
+        if (age >= POSTS_FRESH_MS) { const job = refresh().catch(() => {}); if (event && event.waitUntil) event.waitUntil(job); }
+        return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" }, body: cached.body };
+      }
+      return refresh();
+    };
+    async function fetchPosts() {
       const token = process.env.AIRTABLE_TOKEN;
       const baseId = process.env.AIRTABLE_BASE_ID;
       const table = process.env.AIRTABLE_TABLE || "Posts";
@@ -3451,7 +3470,7 @@ var require_get_posts = __commonJS({
         console.error("get-posts failed", err);
         return json(500, { error: "Unexpected error" });
       }
-    };
+    }
     exports._toPost = toPost;
   }
 });
@@ -4239,7 +4258,8 @@ async function onRequest(context) {
     body: request.method === "GET" || request.method === "HEAD" ? "" : await request.text(),
     isBase64Encoded: false,
     path: url.pathname,
-    db: env && env.DB
+    db: env && env.DB,
+    waitUntil: context.waitUntil ? (p) => context.waitUntil(p) : null
   };
   try {
     const hr = Math.floor(Date.now() / 36e5);
