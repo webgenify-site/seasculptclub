@@ -318,6 +318,39 @@ var require_catalog = __commonJS({
         amount: 3500,
         maxQty: 10
       },
+      "naples-feb6": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout. Florida weekly Saturday class (Naples Grande).
+        className: "Pilates Sculpt at Naples Grande",
+        date: "2027-02-06",
+        dateLabel: "Saturday, February 6, 2027",
+        time: "10:00 AM",
+        location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
+        amount: 3500,
+        maxQty: 10
+      },
+      "naples-feb20": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout. Florida weekly Saturday class (Naples Grande).
+        className: "Pilates Sculpt at Naples Grande",
+        date: "2027-02-20",
+        dateLabel: "Saturday, February 20, 2027",
+        time: "10:00 AM",
+        location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
+        amount: 3500,
+        maxQty: 10
+      },
+      "naples-feb27": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout. Florida weekly Saturday class (Naples Grande).
+        className: "Pilates Sculpt at Naples Grande",
+        date: "2027-02-27",
+        dateLabel: "Saturday, February 27, 2027",
+        time: "10:00 AM",
+        location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
+        amount: 3500,
+        maxQty: 10
+      },
       "puppies-feb21": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
