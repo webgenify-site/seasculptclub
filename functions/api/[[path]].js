@@ -3965,8 +3965,7 @@ var require_loyalty = __commonJS({
       const who = String(email || "").trim().toLowerCase();
       let n = 0;
       if (!who) return 0;
-      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
-        const r = await db.get(b.key);
+      for (const { value: r } of await db.getAll("bookings/")) {
         if (!r || r.livemode === false || r.status !== "paid" || r.source === "test") continue;
         if (String(r.purchaser && r.purchaser.email || "").trim().toLowerCase() !== who) continue;
         for (const it of r.items || []) if (it.kind === "class" && !it.cancelled) n += 1;
@@ -4082,8 +4081,7 @@ var require_inventory = __commonJS({
         }
       };
       const sales = [], preorders = [];
-      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
-        const r = await db.get(b.key);
+      for (const { value: r } of await db.getAll("bookings/")) {
         if (!r || r.livemode === false || r.status !== "paid") continue;
         if (OWNER.test(String(r.purchaser && r.purchaser.email || ""))) continue;
         for (const it of r.items || []) {
@@ -4093,8 +4091,7 @@ var require_inventory = __commonJS({
           sales.push({ product: it.catalogId, qty: n, amount: (it.unitAmount || 0) * n, at: r.paidAt || r.createdAt });
         }
       }
-      for (const b of (await db.list({ prefix: "forms/" })).blobs) {
-        const f = await db.get(b.key);
+      for (const { value: f } of await db.getAll("forms/")) {
         const x = f && f.fields;
         if (!x || !x.preorder || OWNER.test(String(x.email || ""))) continue;
         const n = Math.max(1, parseInt(x.quantity, 10) || 1);
@@ -4157,8 +4154,7 @@ var require_inventory = __commonJS({
       const keyOf = {};
       for (const [name, p] of Object.entries(PRODUCTS)) keyOf[name] = p.key;
       const orders = [];
-      for (const b of (await db.list({ prefix: "bookings/" })).blobs) {
-        const r = await db.get(b.key);
+      for (const { value: r } of await db.getAll("bookings/")) {
         if (!r || r.livemode === false || r.status !== "paid") continue;
         const owner = OWNER.test(String(r.purchaser && r.purchaser.email || ""));
         const dl = r.intake && r.intake.delivery || {};
@@ -4171,8 +4167,7 @@ var require_inventory = __commonJS({
         }
       }
       const preorders = [];
-      for (const b of (await db.list({ prefix: "forms/" })).blobs) {
-        const f = await db.get(b.key);
+      for (const { value: f } of await db.getAll("forms/")) {
         const x = f && f.fields;
         if (!x || !x.preorder) continue;
         preorders.push({ at: f.createdAt, name: x.name || "", email: x.email || "", phone: x.phone || "", product: x.preorder, key: keyOf[x.preorder] || null, size: x.size || "", qty: Math.max(1, parseInt(x.quantity, 10) || 1), restock: x.restock === "yes", test: OWNER.test(String(x.email || "")), tracked: !!PRODUCTS[x.preorder] });
