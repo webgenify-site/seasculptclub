@@ -28,7 +28,46 @@
     dot(300, 150, 1.6, "#fff") + star(60, 160, 4, GOLD) + dot(120, 130, 1.4, "#fff") + bit(220, 170, 8, 3.5, 40, GOLD2) + bit(280, 96, 7, 3, -25, BLUE) +
     bit(20, 100, 7, 3, 60, BUTTER) + dot(170, 60, 1.4, GOLD2) + '</svg>';
 
+  // Disco ball on a string (silver facets, gold string, a sparkle)
+  function disco(id) {
+    var R = 40, cx = 50, cy = 70, f = "", seed = 7;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    var tones = ["#F4F6F8", "#DDE3EA", "#C3CCD6", "#A9B4C1", "#8E9BAA", "#FFFFFF", "#B7D7F2", "#E3C57A"];
+    for (var row = -5; row < 5; row++) {
+      var y = cy + row * 8, half = Math.sqrt(Math.max(0, R * R - Math.pow(y + 4 - cy, 2))), n = Math.max(2, Math.round(half / 4.4));
+      var w = (2 * half) / n;
+      for (var i = 0; i < n; i++) {
+        var x = cx - half + i * w, lit = (x < cx - 6 && row < 0) ? 3 : 0;
+        var t = tones[Math.min(tones.length - 1, Math.floor(rnd() * 5) + (rnd() < .12 ? 5 + Math.floor(rnd() * 3) - 5 : 0))];
+        if (lit && rnd() < .5) t = "#FFFFFF";
+        f += '<rect x="' + (x + .5).toFixed(1) + '" y="' + (y + .5) + '" width="' + (w - 1).toFixed(1) + '" height="7" fill="' + t + '"/>';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="116" viewBox="0 0 100 116">' +
+      '<defs><clipPath id="c' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"/></clipPath>' +
+      '<radialGradient id="g' + id + '" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1E3A55" stop-opacity=".45"/></radialGradient></defs>' +
+      '<line x1="50" y1="0" x2="50" y2="26" stroke="' + GOLD + '" stroke-width="1.6"/>' +
+      '<rect x="45" y="25" width="10" height="7" rx="1.5" fill="' + GOLD + '"/>' +
+      '<g clip-path="url(#c' + id + ')"><rect x="0" y="20" width="100" height="100" fill="#7F8C9B"/>' + f + '</g>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#g' + id + ')"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="rgba(30,58,85,.25)" stroke-width="1"/>' +
+      star(34, 52, 7, "#fff") + star(72, 92, 4, "#fff") + '</svg>';
+  }
+  function discoEl(cls, id) {
+    var d = document.createElement("span"); d.className = "ny-disco " + cls; d.setAttribute("aria-hidden", "true");
+    d.style.backgroundImage = uri(disco(id)); return d;
+  }
+
   var css = [
+    ".ny-disco{position:absolute;top:0;width:var(--w,72px);height:calc(var(--w,72px) * 1.16 + var(--drop,0px));pointer-events:none;z-index:3;background:no-repeat center bottom/var(--w,72px) auto;transform-origin:50% 0;animation:nySway 5s ease-in-out infinite alternate;}",
+    ".ny-disco::before{content:'';position:absolute;left:50%;top:0;height:var(--drop,0px);border-left:1.6px solid " + GOLD + ";transform:translateX(-50%);}",
+    "@keyframes nySway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}",
+    "@media(prefers-reduced-motion:reduce){.ny-disco{animation:none}}",
+    ".ny-strip .ny-disco.ny-d1{left:3%;--w:66px;--drop:22px;top:0;}",
+    ".ny-strip .ny-disco.ny-d2{right:3%;--w:52px;--drop:48px;top:0;animation-delay:-2.5s;}",
+    ".acct-hero.is-ny .ny-disco.ny-d1{left:13%;--w:104px;--drop:24px;}",
+    ".acct-hero.is-ny .ny-disco.ny-d2{right:20%;--w:78px;--drop:4px;animation-delay:-2.5s;}",
+    "@media(max-width:700px){.ny-strip .ny-disco{display:none}.acct-hero.is-ny .ny-disco.ny-d1{left:4%;--w:50px;--drop:0px;}.acct-hero.is-ny .ny-disco.ny-d2{right:6%;--w:40px;--drop:0px;}.acct-hero.is-ny .ny-burst{display:none}}",
     ".ny-strip{position:absolute;left:0;right:0;bottom:0;height:0;z-index:5;pointer-events:none;transition:opacity .35s ease,transform .35s ease;}",
     ".ny-strip.ny-away{opacity:0;transform:translateY(-12px);}",
     ".ny-strip::before{content:'';position:absolute;left:0;right:0;top:-2px;height:40px;background:" + uri(strip) + " repeat-x left top/240px 40px;}",
@@ -57,6 +96,7 @@
   if (header && !document.querySelector(".ny-strip")) {
     var g = document.createElement("div"); g.className = "ny-strip"; g.setAttribute("aria-hidden", "true");
     header.appendChild(g);
+    if (!document.querySelector(".acct-hero")) { g.appendChild(discoEl("ny-d1", "s1")); g.appendChild(discoEl("ny-d2", "s2")); }
     var onScroll = function () { g.classList.toggle("ny-away", window.scrollY > 40); };
     window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
   }
@@ -77,5 +117,6 @@
       '<p>Fresh start, same sea breeze. Show up for yourself one class at a time. Here&rsquo;s to feeling stronger, calmer and more <em>you</em> this year.</p>' +
       '<span class="ny-sign">With love, Sea Sculpt Club</span></div>';
     h.appendChild(burstEl(false)); h.appendChild(burstEl(true));
+    h.appendChild(discoEl("ny-d1", "a1")); h.appendChild(discoEl("ny-d2", "a2"));
   }
 })();

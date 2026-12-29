@@ -219,6 +219,6 @@ fetch('/api/form',{method:'POST',headers:{'Content-Type':'application/x-www-form
 .then(function(r){if(!r.ok)throw 0;f.hidden=true;m.textContent="You're on the Florida list. We'll email you when new dates drop.";if(typeof gtag==='function')gtag('event','email_signup',{form_location:'florida'});})
 .catch(function(){m.textContent='Something went wrong. Please try again.';}).then(function(){b.disabled=false;});});})();
 </script>
-<script src="js/newyear.js?v=1" defer></script>
+<script src="js/newyear.js?v=2" defer></script>
 </body>
 </html>
