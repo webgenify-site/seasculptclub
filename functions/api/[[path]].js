@@ -324,7 +324,7 @@ var require_catalog = __commonJS({
         className: "Puppies & Pilates",
         date: "2027-02-21",
         dateLabel: "Sunday, February 21, 2027",
-        time: "10:00 AM",
+        time: "9:00 AM", // moved from 10:00 AM on Dec 29, 2026 (all Wave Resort classes after New Year's start at 9)
         location: "Wave Resort, Long Branch, NJ",
         amount: 3500,
         maxQty: 10
