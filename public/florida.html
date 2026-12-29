@@ -216,7 +216,10 @@ f.addEventListener('submit',function(e){e.preventDefault();var em=f.email.value.
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){m.textContent='Please enter a valid email address.';return;}
 var b=f.querySelector('button');b.disabled=true;var d=new URLSearchParams();d.append('form-name','florida-list');d.append('email',em);
 fetch('/api/form',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:d.toString()})
-.then(function(r){if(!r.ok)throw 0;f.hidden=true;m.textContent="You're on the Florida list. We'll email you when new dates drop.";if(typeof gtag==='function')gtag('event','email_signup',{form_location:'florida'});})
+.then(function(r){if(!r.ok)throw 0;
+/* Add to the Brevo list "Sea Sculpt Florida" via its Brevo form. Must be sent from the browser: Brevo silently drops it when sent from our server. */
+try{fetch('https://be458ba6.sibforms.com/serve/MUIFAPjGj_hslkR6B0OqEBJ4MtoTLQsBxnrw6Pj8M70n-PHGyB_7omcIjXRS-1Nr-Fiwb-NAxkJULW0_CmchH1hG6r33fTb21wpEopxOG6OMkvjNRgaEAKbX_lLgI_tnEdfen3iasztTCYHkDft5LDYnGZdiVsGouv2Kc_L3R_rFi9-zuUS8bnKrS43aTqpka8h8Xau1CeJVuwWBsA==?isAjax=1',{method:'POST',mode:'no-cors',keepalive:true,body:new URLSearchParams({EMAIL:em,email_address_check:'',locale:'en'})}).catch(function(){});}catch(e){}
+f.hidden=true;m.textContent="You're on the Florida list. We'll email you when new dates drop.";if(typeof gtag==='function')gtag('event','email_signup',{form_location:'florida'});})
 .catch(function(){m.textContent='Something went wrong. Please try again.';}).then(function(){b.disabled=false;});});})();
 </script>
 </body>
