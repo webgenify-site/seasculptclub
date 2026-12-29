@@ -40,7 +40,7 @@
     { key: "sweatshirt-blue", name: "Beachy Blue Sweatshirt", amount: 6000, sizes: true },
     { key: "sweatpants-yellow", name: "Butter Yellow Sweatpants", amount: 5000, sizes: true },
     { key: "sweatpants-blue", name: "Beachy Blue Sweatpants", amount: 5000, sizes: true },
-    { key: "mockneck", name: "Sea Sculpt Signature Mock Neck", amount: 6000, sizes: true },
+    { key: "mockneck", name: "Sea Sculpt Signature Mock Neck", amount: 6500, sizes: true },
     { key: "merch-clip-butter", name: "Butter Yellow Claw Clip", amount: 1700, sizes: false },
     { key: "merch-clip-blue", name: "Beachy Blue Claw Clip", amount: 1700, sizes: false },
     { key: "socks", name: "Sea Sculpt Grippy Socks", amount: 2200, sizes: false }
@@ -51,7 +51,7 @@
     });
   });
   // Sized merch in stock (Dec 22, 2026): paid like the clips, one id per size (matches the server catalog).
-  [["mockneck", "Sea Sculpt Signature Mock Neck", 6000, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 10000, ["S", "M", "L"]],
+  [["mockneck", "Sea Sculpt Signature Mock Neck", 6500, ["S", "M", "L", "XL"]], ["set-yellow", "Butter Yellow Sweatsuit Set", 10000, ["S", "M", "L"]],
    ["sweatshirt-yellow", "Butter Yellow Sweatshirt", 6000, ["S", "M", "L"]], ["sweatpants-yellow", "Butter Yellow Sweatpants", 5000, ["S", "M", "L"]]].forEach(function (m) {
     m[3].forEach(function (z) { CATALOG["merch-" + m[0] + "-" + z] = { kind: "merch", name: m[1] + " · " + z, detail: "Pick up at class or ship ($4.99)", amount: m[2], maxQty: 2 }; });
   });
