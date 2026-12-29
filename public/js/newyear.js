@@ -12,7 +12,7 @@
     ".acct-hero.is-ny{position:relative;overflow:hidden;line-height:normal;display:flex;align-items:center;justify-content:center;",
     "min-height:clamp(420px,34vw,540px);padding:56px 24px 72px;background:" + STRIPES + ";}",
     ".acct-hero + .acct{padding-top:8px !important;}",
-    ".ny-side{position:absolute;top:0;left:0;width:50.05%;height:max(23vw,370px);background:url(assets/account-newyear-disco.jpg) left top/auto 100% no-repeat;",
+    ".ny-side{position:absolute;top:0;left:0;width:50.05%;height:max(25.4vw,370px);background:url(assets/account-newyear-disco.jpg) left top/auto 100% no-repeat;",
     "-webkit-mask-image:" + FADE + ";mask-image:" + FADE + ";}",
     ".ny-side.ny-right{left:auto;right:0;transform:scaleX(-1);}",
     ".ny-text{position:relative;z-index:1;width:min(480px,100%);box-sizing:border-box;text-align:center;color:#1E3A55;padding:44px 40px 38px;",
