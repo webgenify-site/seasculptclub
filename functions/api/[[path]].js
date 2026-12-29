@@ -3489,8 +3489,6 @@ var require_form = __commonJS({
       "florida-list": "Florida list signup",
       "party-waiver": "Private party waiver signed"
     };
-    // Brevo sign-up form "Sea Sculpt Florida sign-up", tied only to the Sea Sculpt Florida list (#8). Public link, not a secret.
-    var BREVO_FL_FORM_URL = "https://be458ba6.sibforms.com/serve/MUIFAPjGj_hslkR6B0OqEBJ4MtoTLQsBxnrw6Pj8M70n-PHGyB_7omcIjXRS-1Nr-Fiwb-NAxkJULW0_CmchH1hG6r33fTb21wpEopxOG6OMkvjNRgaEAKbX_lLgI_tnEdfen3iasztTCYHkDft5LDYnGZdiVsGouv2Kc_L3R_rFi9-zuUS8bnKrS43aTqpka8h8Xau1CeJVuwWBsA==";
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     var clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);
     var esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -3620,7 +3618,6 @@ Sent ${rec.createdAt}`;
           // Keep Florida subscribers on their own list, apart from the main (NJ) newsletter.
           fields.message = "Florida list signup (Naples / Fort Myers)";
           try { await store(event).setJSON("fllist/" + fields.email, { email: fields.email, at: new Date().toISOString(), source: "seasculptclub.com/florida" }); } catch (e) {}
-          let flAdded = false;
           if (process.env.BREVO_API_KEY) {
             // Brevo is where emails are sent from: put Florida sign-ups on their own Brevo list ("Sea Sculpt Florida"), created on first use.
             try {
@@ -3642,22 +3639,8 @@ Sent ${rec.createdAt}`;
                 }
                 if (listId) { try { await store(event).setJSON("config/brevo-fl-list", { id: listId }); } catch (e) {} }
               }
-              if (listId) { const ar = await fetch("https://api.brevo.com/v3/contacts", { method: "POST", headers: H, body: JSON.stringify({ email: fields.email, updateEnabled: true, listIds: [listId] }) }); flAdded = ar.ok; }
+              if (listId) await fetch("https://api.brevo.com/v3/contacts", { method: "POST", headers: H, body: JSON.stringify({ email: fields.email, updateEnabled: true, listIds: [listId] }) });
             } catch (e) { console.error("Brevo Florida list failed", e && e.message); }
-          }
-          if (!flAdded) {
-            // No working Brevo API key: use the Brevo sign-up form instead, which needs no key and no IP allow-listing.
-            let brevoForm;
-            try {
-              const sr = await fetch(BREVO_FL_FORM_URL + "?isAjax=1", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", accept: "application/json" }, body: new URLSearchParams({ EMAIL: fields.email, email_address_check: "", locale: "en" }).toString(), signal: AbortSignal.timeout(8000) });
-              const st = await sr.text();
-              let sd = null; try { sd = JSON.parse(st); } catch (e) {}
-              flAdded = !!(sr.ok && sd && sd.success === true);
-              brevoForm = flAdded ? "added" : "failed " + sr.status + " " + st.slice(0, 200);
-            } catch (e) { brevoForm = "failed " + (e && e.message); }
-            if (!flAdded) console.error("Brevo Florida form:", brevoForm);
-            // Keep the outcome with the saved sign-up, so a missed one can be found and added by hand.
-            try { await store(event).setJSON("fllist/" + fields.email, { email: fields.email, at: new Date().toISOString(), source: "seasculptclub.com/florida", brevo: brevoForm }); } catch (e) {}
           }
           // Not sent to HubSpot on purpose: HubSpot syncs into the main Brevo list, which would mix Florida in with NJ.
         }
