@@ -54,6 +54,19 @@
   .empty{padding:40px;text-align:center;color:var(--soft);background:#fff;border:1px dashed var(--line);border-radius:12px;}
   @media(max-width:700px){main{padding:16px;} header{padding:14px 16px;}}
   [hidden]{display:none !important;}
+  .region-pick{max-width:760px;margin:9vh auto;padding:0 20px;text-align:center;}
+  .region-pick h1{font-size:2.2rem;margin:0 0 6px;}
+  .region-pick p{margin:0 0 26px;color:var(--soft);}
+  .region-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .region-grid button{min-height:150px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--navy);cursor:pointer;padding:22px;}
+  .region-grid button strong{display:block;font-size:1.5rem;font-weight:500;margin-bottom:6px;}
+  .region-grid button span{color:var(--soft);font-size:.92rem;}
+  .region-grid button:hover,.region-grid button:focus-visible{border-color:var(--navy);box-shadow:0 10px 26px rgba(18,49,79,.12);}
+  .region-both{margin-top:18px;}
+  .region-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--pale);width:max-content;max-width:100%;}
+  .region-bar button{border:0;border-radius:999px;background:transparent;color:var(--navy);padding:9px 18px;cursor:pointer;}
+  .region-bar button[aria-pressed="true"]{background:var(--butter);font-weight:500;}
+  @media(max-width:560px){.region-grid{grid-template-columns:1fr;}.region-grid button{min-height:104px;}}
   .intake-flag{margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF4E5;color:#8A4B12;font-size:.8rem;line-height:1.4;}
   .roster{margin-bottom:22px}
   .roster-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:16px 18px 10px}
@@ -205,7 +218,18 @@
   </form>
 </section>
 
+<section class="region-pick" id="regionPick" hidden>
+  <h1>Where to?</h1>
+  <p>Pick a location to start. You can switch anytime at the top of the page.</p>
+  <div class="region-grid">
+    <button type="button" data-region="nj"><strong>New Jersey</strong><span>Jersey Shore classes and events</span></button>
+    <button type="button" data-region="fl"><strong>Florida</strong><span>Naples and Fort Myers</span></button>
+  </div>
+  <button type="button" class="btn region-both" data-region="all">See both</button>
+</section>
+
 <main id="app" hidden>
+  <div class="region-bar" role="group" aria-label="Location"><button type="button" data-region="nj" aria-pressed="false">New Jersey</button><button type="button" data-region="fl" aria-pressed="false">Florida</button><button type="button" data-region="all" aria-pressed="false">Both</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-view="rosters" aria-selected="true">Class rosters</button>
     <button role="tab" data-view="sales" aria-selected="false">Sales</button>
@@ -265,6 +289,25 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var money = function (c) { return c == null ? "" : (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var SESS_KEY = "sscAdminSession";
+  // ---------- Location: New Jersey / Florida / both ----------
+  // A class is Florida when its location (or name) says FL; every other class is New Jersey. Merch, packs and eGifts have no location.
+  var REGION_KEY = "sscAdminRegion", REGION_NAMES = { nj: "New Jersey", fl: "Florida", all: "both locations" };
+  var REGION_VIEWS = { rosters: 1, sales: 1, events: 1, bookings: 1, noshows: 1, recovered: 1 };
+  var region = ""; try { region = sessionStorage.getItem(REGION_KEY) || ""; } catch (e) {}
+  if (!REGION_NAMES[region]) region = "";
+  function isFlorida(it) { return /,\s*FL\b|\(FL\)|florida/i.test([it.location, it.className, it.name, it.description].filter(Boolean).join(" | ")); }
+  function inRegion(it) { return region !== "nj" && region !== "fl" ? true : (isFlorida(it || {}) ? "fl" : "nj") === region; }
+  function isClassItem(it) { return it.kind === "class" || (!!it.date && it.kind !== "gift" && it.kind !== "pack" && it.kind !== "merch"); }
+  function itemInRegion(it) { return region !== "nj" && region !== "fl" ? true : isClassItem(it) && inRegion(it); }
+  function regionSales(rows) {
+    if (region !== "nj" && region !== "fl") return rows;
+    return rows.map(function (x) {
+      var parts = x.parts.filter(function (p) { return itemInRegion(p.it); }); if (!parts.length) return null;
+      var o = {}; for (var k in x) o[k] = x[k];
+      o.parts = parts; o.gross = parts.reduce(function (a, p) { return a + p.gross; }, 0); o.refund = parts.reduce(function (a, p) { return a + p.refund; }, 0);
+      return o;
+    }).filter(Boolean);
+  }
   function pw() { try { return sessionStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; } }
   function sess() { try { return localStorage.getItem(SESS_KEY) || ""; } catch (e) { return ""; } }
   function authHeaders(extra) { var h = { "x-admin-password": pw(), "x-admin-session": sess() }; for (var k in extra || {}) h[k] = extra[k]; return h; }
@@ -371,12 +414,12 @@
       ev["inc:" + inc.id] = { key: "inc:" + inc.id, name: "Private party" + (inc.description && inc.description !== "Private party" ? ": " + inc.description : ""), date: inc.date || "", label: "", time: "", location: "", people: 0, paidPeople: 0, freePeople: 0, cancelled: 0, gross: inc.amount, refund: 0, fees: 0, orders: 1, methods: { "Paid outside the website": { people: 0, net: inc.amount } }, buyers: [], party: true };
     });
     return Object.keys(ev).map(function (k) { var e = ev[k]; e.net = e.gross - e.refund; e.keep = e.net - e.fees; return e; })
-      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+      .filter(inRegion).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   }
   function evWhen(e) { return e.date ? new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : (e.label || "No date"); }
   function renderEvents() {
     var list = eventReports(), today = todayET();
-    if (!list.length) { $("list").innerHTML = '<div class="empty">No class or event sales yet.</div>'; return; }
+    if (!list.length) { $("list").innerHTML = '<div class="empty">No class or event sales yet' + (region === "fl" ? " in Florida" : region === "nj" ? " in New Jersey" : "") + '.</div>'; return; }
     if (!evPick || !list.some(function (e) { return e.key === evPick; })) {
       var next = list.filter(function (e) { return e.date && e.date >= today; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0];
       evPick = (next || list[0]).key;
@@ -590,7 +633,7 @@
         .catch(function (e) { salesPastLoading = false; data.recovered = []; if (e.message !== "auth") $("appErr").textContent = "Earlier Stripe payments couldn't load: " + e.message; if (view === "sales") renderSales(); });
     }
     var today = todayET(), w = salesWindow($("salesRange").value, today), pw0 = prevWindow(w);
-    var rows = salesRows(), cur = sumWin(rows, w), prev = pw0 ? sumWin(rows, pw0) : null;
+    var rows = regionSales(salesRows()), cur = sumWin(rows, w), prev = pw0 ? sumWin(rows, pw0) : null;
     var inWin = rows.filter(function (x) { return x.day >= w.from && x.day <= w.to; });
     var html = salesPastLoading ? '<p class="note">Loading earlier Stripe payments… the numbers below will update.</p>' : "";
     html += '<div class="kpis">' +
@@ -952,9 +995,9 @@
       });
     });
     var list = Object.keys(classes).map(function (k) { return classes[k]; })
-      .filter(function (c) { return showPast || !c.date || c.date >= today; })
+      .filter(function (c) { return (showPast || !c.date || c.date >= today) && inRegion(c); })
       .sort(function (a, b) { return (a.date === today ? 0 : 1) - (b.date === today ? 0 : 1) || String(a.date || "9999").localeCompare(String(b.date || "9999")); });
-    if (!list.length) { $("list").innerHTML = '<div class="empty">No upcoming class sign-ups yet.</div>'; return; }
+    if (!list.length) { $("list").innerHTML = '<div class="empty">No upcoming class sign-ups yet' + (region === "fl" ? " in Florida" : region === "nj" ? " in New Jersey" : "") + '.</div>'; return; }
     $("list").innerHTML = list.map(function (c) {
       var when = c.date ? new Date(c.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : (c.dateLabel || "");
       var past = c.date && c.date < today, isToday = c.date === today, doorMode = past || isToday;
@@ -1048,6 +1091,7 @@
         rows.push({ ck: cls, pk: pk, name: name, r: r, it: it, isBuyer: isBuyer, at: m.at, date: (it && it.date) || "", keys: personKeys(name, r && r.purchaser.email, isBuyer) });
       });
     });
+    rows = rows.filter(function (x) { return inRegion(x.it || {}); });
     rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(a.name).localeCompare(b.name); });
     if (!rows.length) { $("list").innerHTML = '<div class="empty">No no-shows yet. Mark someone as a No-show on the Class rosters tab and they’ll appear here.</div>'; return; }
     var people = {}; rows.forEach(function (x) { people[starKey(x.keys) || x.name] = 1; });
@@ -1083,6 +1127,7 @@
       if (!showTest && r.livemode === false) return;
       if (checkOnly && !(r.flags && r.flags.length)) return;
       (r.items && r.items.length ? r.items : [{ className: "Unknown item", spots: "" }]).forEach(function (it) {
+        if (!itemInRegion(it)) return;
         var k = groupKey(r, it);
         (groups[k] = groups[k] || { item: it, rows: [] }).rows.push({ r: r, it: it });
       });
@@ -1163,6 +1208,12 @@
       : v === "bookings"
       ? "Confirmed bookings from card (Stripe), PayPal and Venmo, saved automatically when each payment is confirmed."
       : "Paid Stripe payments from before booking records existed, matched to classes by their Stripe price. Ones marked “check” couldn’t be matched with confidence. This list is read live from Stripe and isn’t stored.";
+    if (region === "nj" || region === "fl") {
+      if (v === "sales") $("viewNote").textContent = "Class and event sales in " + REGION_NAMES[region] + " only. Merch, class packs and eGift cards aren't tied to a location, so tap Both to see everything. " + $("viewNote").textContent;
+      else if (v === "bookings" || v === "recovered") $("viewNote").textContent = "Showing " + REGION_NAMES[region] + " classes. Tap Both to include merch, packs and eGifts. Download CSV always includes everything. " + $("viewNote").textContent;
+      else if (REGION_VIEWS[v]) $("viewNote").textContent = "Showing " + REGION_NAMES[region] + ". " + $("viewNote").textContent;
+      else $("viewNote").textContent = "This tab covers both locations. " + $("viewNote").textContent;
+    }
     load(v).then(render).catch(function (e) { if (e.message !== "auth") { $("list").innerHTML = ""; $("appErr").textContent = e.message; } });
   }
 
@@ -1180,13 +1231,27 @@
     }).catch(function (e) { $("appErr").textContent = e.message; }).then(function () { $("csv").disabled = false; });
   }
 
-  function showApp() { $("loginBox").hidden = true; $("app").hidden = false; $("logout").hidden = false; switchView("rosters"); }
+  function showApp() {
+    $("loginBox").hidden = true; $("logout").hidden = false;
+    $("regionPick").hidden = !!region; $("app").hidden = !region;
+    if (region) { markRegion(); switchView("rosters"); }
+  }
+  function markRegion() { document.querySelectorAll(".region-bar [data-region]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-region") === region)); }); }
+  document.querySelectorAll("#regionPick [data-region], .region-bar [data-region]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var first = !region; region = b.getAttribute("data-region"); try { sessionStorage.setItem(REGION_KEY, region); } catch (e) {}
+      evPick = null; $("classFilter").value = "";
+      if (first) return showApp();
+      markRegion(); switchView(view);
+    });
+  });
   function logout(message, signOutDevice) {
     try { sessionStorage.removeItem(PW_KEY); } catch (e) {}
     if (signOutDevice) { fetch(API + "?action=end-session", { method: "POST", headers: { "x-admin-session": sess() } }).catch(function () {}); }
     if (signOutDevice || message) { try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
     data = { bookings: null, recovered: null, forms: null };
-    $("app").hidden = true; $("logout").hidden = true; $("loginBox").hidden = false;
+    region = ""; try { sessionStorage.removeItem(REGION_KEY); } catch (e) {}
+    $("regionPick").hidden = true; $("app").hidden = true; $("logout").hidden = true; $("loginBox").hidden = false;
     $("loginErr").textContent = message || ""; $("pw").value = ""; typedKeys = 0; $("pw").focus();
   }
 
@@ -1242,11 +1307,12 @@
     f.paidOn.value = todayET();
     var fill = function () {
       var today = todayET();
-      $("addClass").innerHTML = classList.map(function (c) {
+      var pickable = classList.filter(inRegion);
+      $("addClass").innerHTML = pickable.map(function (c) {
         var past = c.date && c.date < today;
         return '<option value="' + esc(c.id) + '" data-amt="' + (c.amount || 0) + '"' + (past ? ' data-past="1"' : "") + '>' + esc(c.className + (c.dateLabel ? " · " + c.dateLabel : "")) + (past ? " (past)" : "") + '</option>';
       }).join("");
-      var firstUpcoming = classList.filter(function (c) { return !c.date || c.date >= today; })[0];
+      var firstUpcoming = pickable.filter(function (c) { return !c.date || c.date >= today; })[0];
       if (firstUpcoming) $("addClass").value = firstUpcoming.id;
       setAmt();
       $("addDlg").showModal();

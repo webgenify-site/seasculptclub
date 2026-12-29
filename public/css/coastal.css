@@ -1516,3 +1516,12 @@ html.bf-on .bf-off{display:none !important;}
 .cart-upsell-size{margin-top:4px;width:max-content;font:inherit;font-size:.75rem;padding:3px 8px;border:1px solid rgba(61,103,137,.35);border-radius:999px;background:#fff;color:#1E3A55;}
 .cart-upsell-size.cl-date-needed{border-color:#C0563B;}
 .cart-upsell-gc-ev{background:linear-gradient(135deg,#FFF6C4,#F3E39A);}
+
+/* ---------- Join the Club popup: New Jersey / Florida choice (from Jan 4, 2027) ---------- */
+.club-pop-regions{display:flex;justify-content:center;gap:10px;margin:0 0 10px;}
+.club-pop-regions button{flex:1 1 0;min-height:44px;padding:0 14px;border:1.5px solid rgba(255,255,255,.95);border-radius:999px;background:rgba(12,35,62,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:500 .78rem 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;}
+.club-pop-regions button:hover{background:rgba(12,35,62,.72);}
+.club-pop-regions button[aria-checked="true"]{background:#F6E2B3;border-color:#F6E2B3;color:#12314F;}
+.club-pop-regions button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+@media (min-width:641px){.club-pop.has-regions .club-pop-box{top:67.6%;z-index:3;}.club-pop-regions button{min-height:40px;}.club-pop-regions{margin-bottom:8px;}.club-pop.has-regions .club-pop-form input{padding-top:10px;padding-bottom:10px;}.club-pop.has-regions .club-pop-msg{top:calc(100% + 6px);z-index:2;background:#A2401B;}}
+@media (max-width:640px){.club-pop-regions{gap:8px;}.club-pop-regions button{letter-spacing:.08em;}.club-pop.has-regions .club-pop-form-wrap{text-align:center;}}

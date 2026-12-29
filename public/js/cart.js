@@ -223,9 +223,8 @@
     var today = window.SEA_SCULPT_TODAY || new Date().toISOString().slice(0, 10);
     var holiday = today < "2027-01-01";
     var clips = ["merch-clip-blue", "merch-clip-butter"].filter(function (id) { return CATALOG[id] && !CATALOG[id].soldOut && !inCart[id]; });
-    // Match the eGift to what they're booking: a $45 event gets the $45 event card, a class gets the $35 class card.
-    var hasEvent = cart.some(function (i) { var c = CATALOG[i.id]; return c && c.kind === "class" && c.amount >= 4500; });
-    var giftId = hasEvent ? "gift-event" : "gift-1";
+    // Always the $35 class eGift (owner asked Dec 29, 2026; the $45 event eGift is still on the Buy page).
+    var giftId = "gift-1";
     if (holiday && CATALOG[giftId] && !inCart["gift-1"] && !inCart["gift-event"]) {
       if (clips[0]) picks.push(clips[0]);
       picks.push(giftId);

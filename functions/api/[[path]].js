@@ -2742,7 +2742,7 @@ var require_admin_bookings = __commonJS({
       }
       if (view === "classes") {
         const { CATALOG } = require_catalog();
-        const list = Object.keys(CATALOG).filter((k) => CATALOG[k].kind === "class").map((k) => ({ id: k, className: CATALOG[k].className, date: CATALOG[k].date || null, dateLabel: CATALOG[k].dateLabel || null, amount: CATALOG[k].amount || 0 }));
+        const list = Object.keys(CATALOG).filter((k) => CATALOG[k].kind === "class").map((k) => ({ id: k, className: CATALOG[k].className, date: CATALOG[k].date || null, dateLabel: CATALOG[k].dateLabel || null, location: CATALOG[k].location || null, amount: CATALOG[k].amount || 0 }));
         return json(200, { view, records: list.sort((x, y) => String(x.date || "").localeCompare(String(y.date || ""))) });
       }
       if (view === "income") {

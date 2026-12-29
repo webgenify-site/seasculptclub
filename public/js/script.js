@@ -145,6 +145,12 @@ function initFooterSignupForm() {
 function initSignupPopup() {
   var STORAGE_KEY = "seaSculptPopupV8";
   var DELAY_MS = 2500;
+  // From Jan 4, 2027 (Eastern, Florida launch day) people pick New Jersey or Florida first. Add ?popup=preview to any page to see it early.
+  var FL_FROM = "2027-01-04", preview = /[?&]popup=preview/.test(location.search), todayET;
+  try { todayET = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { todayET = new Date().toISOString().slice(0, 10); }
+  var regions = preview || todayET >= FL_FROM, region = "";
+  // Brevo sign-up form tied only to the "Sea Sculpt Florida" list. Must be sent from the browser: Brevo drops it when sent from our server.
+  var FL_FORM = "https://be458ba6.sibforms.com/serve/MUIFAPjGj_hslkR6B0OqEBJ4MtoTLQsBxnrw6Pj8M70n-PHGyB_7omcIjXRS-1Nr-Fiwb-NAxkJULW0_CmchH1hG6r33fTb21wpEopxOG6OMkvjNRgaEAKbX_lLgI_tnEdfen3iasztTCYHkDft5LDYnGZdiVsGouv2Kc_L3R_rFi9-zuUS8bnKrS43aTqpka8h8Xau1CeJVuwWBsA==?isAjax=1";
 
   var overlay = document.createElement("div");
   overlay.className = "signup-popup-overlay club-pop";
@@ -154,6 +160,9 @@ function initSignupPopup() {
       '<div class="club-pop-inner">' +
         '<div class="club-pop-form-wrap club-pop-box">' +
           '<h3 id="clubPopTitle" class="club-pop-sr">Join the Club. Be the first to hear about new classes, events and exclusive discounts.</h3>' +
+          (regions ? '<div class="club-pop-regions" role="radiogroup" aria-label="Where will you take class?">' +
+            '<button type="button" role="radio" aria-checked="false" data-region="nj">New Jersey</button>' +
+            '<button type="button" role="radio" aria-checked="false" data-region="fl">Florida</button></div>' : '') +
           '<form class="club-pop-form" novalidate>' +
             '<label class="club-pop-sr" for="clubPopEmail">Email address</label>' +
             '<input id="clubPopEmail" type="email" name="email" placeholder="Your email" autocomplete="email" required>' +
@@ -167,6 +176,7 @@ function initSignupPopup() {
         '<a href="classes.html#events" class="club-pop-find">Ready to move? Find your class &rarr;</a>' +
       '</div>' +
     '</div>';
+  if (regions) overlay.classList.add("has-regions");
   document.body.appendChild(overlay);
 
   var form = overlay.querySelector(".club-pop-form"), msg = overlay.querySelector(".club-pop-msg");
@@ -186,24 +196,43 @@ function initSignupPopup() {
     remember();
   });
 
-  form.addEventListener("submit", function (e) {
+  // HubSpot collects sign-ups from normal forms and passes them to the main (NJ) Brevo list.
+  // So the form is marked "do not collect" unless New Jersey is picked, and swapped for a clean copy when the choice changes.
+  function setRegion(r) {
+    region = r;
+    overlay.querySelectorAll("[data-region]").forEach(function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-region") === r)); });
+    overlay.querySelector(".club-pop-find").setAttribute("href", r === "fl" ? "/florida#events" : "classes.html#events");
+    var fresh = form.cloneNode(true); fresh.email.value = form.email.value;
+    if (r === "nj") fresh.removeAttribute("data-hs-do-not-collect"); else fresh.setAttribute("data-hs-do-not-collect", "true");
+    form.parentNode.replaceChild(fresh, form); form = fresh; form.addEventListener("submit", onSubmit); msg.textContent = "";
+  }
+  form.addEventListener("submit", onSubmit);
+  if (regions) {
+    setRegion(/^\/florida/.test(location.pathname) ? "fl" : "");
+    overlay.querySelectorAll("[data-region]").forEach(function (b) { b.addEventListener("click", function () { setRegion(b.getAttribute("data-region")); form.email.focus(); }); });
+  }
+  function onSubmit(e) {
     e.preventDefault();
     var email = form.email.value.trim();
+    if (regions && !region) { msg.textContent = "Pick New Jersey or Florida first."; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = "Please enter a valid email address."; form.email.focus(); return; }
     msg.textContent = "";
+    var isFl = region === "fl";
     var btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Joining…";
-    var data = new URLSearchParams(); data.append("form-name", "newsletter"); data.append("email", email);
+    var data = new URLSearchParams(); data.append("form-name", isFl ? "florida-list" : "newsletter"); data.append("email", email);
     fetch("/api/form", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: data.toString() })
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
+        if (isFl) { try { fetch(FL_FORM, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams({ EMAIL: email, email_address_check: "", locale: "en" }) }).catch(function () {}); } catch (err) {}
+          overlay.querySelector(".club-pop-done-text").textContent = "You\u2019re on the Florida list. See you by the sea!"; }
         overlay.querySelector(".club-pop-form-wrap").hidden = true;
         overlay.querySelector(".club-pop-done").hidden = false;
         remember();
-        if (typeof gtag === "function") gtag("event", "email_signup", { form_location: "popup" });
+        if (typeof gtag === "function") gtag("event", "email_signup", { form_location: isFl ? "popup_florida" : "popup" });
       })
       .catch(function () { msg.textContent = "Something went wrong. Please try again."; })
       .then(function () { btn.disabled = false; btn.textContent = "Join"; });
-  });
+  }
 
   // "Join the Club" banner buttons open the popup instead of jumping to the footer.
   document.querySelectorAll(".club-banner-btn").forEach(function (a) {
@@ -213,7 +242,7 @@ function initSignupPopup() {
   // Shown once to new visitors (not on checkout/account pages).
   var quiet = /\/(account|bookings|waiver|privacy|terms)(\.html)?$/.test(location.pathname) || /[?&](checkout|book|login)=/.test(location.search);
   var seen = false; try { seen = !!localStorage.getItem(STORAGE_KEY); } catch (e) {}
-  if (!seen && !quiet) setTimeout(function () { if (!document.querySelector("dialog[open]") && !document.querySelector(".cart-drawer.open")) openPopup("auto"); }, DELAY_MS);
+  if ((!seen || preview) && !quiet) setTimeout(function () { if (!document.querySelector("dialog[open]") && !document.querySelector(".cart-drawer.open")) openPopup("auto"); }, DELAY_MS);
 }
 
 // Footer banner email signup (same newsletter list as the popup and footer form).
