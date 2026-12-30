@@ -308,6 +308,17 @@ var require_catalog = __commonJS({
         amount: 4500,
         maxQty: 10
       },
+      "wave-jan23": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout.
+        className: "Wave Sculpt: Ocean View Pilates",
+        date: "2027-01-23",
+        dateLabel: "Saturday, January 23, 2027",
+        time: "9:00 AM",
+        location: "Wave Resort, Long Branch, NJ",
+        amount: 3500,
+        maxQty: 10
+      },
       "santorini-jan24": {
         kind: "class",
         retired: true, // Removed from the site Dec 18, 2026 (on hold); kept so any existing bookings still show
