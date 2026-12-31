@@ -213,6 +213,23 @@
     if (r) return r.value;
     var s = loadDetails(); return s.delivery && s.delivery.method === "ship" ? "ship" : "pickup";
   }
+  // Address inputs, shared by shipping (data-a) and billing (data-b)
+  function addressFields(attr, group, a) {
+    var inp = function (k, label, ac, extra) { return '<label>' + label + '<input ' + attr + '="' + k + '" ' + extra + ' autocomplete="' + group + ' ' + ac + '" value="' + esc(a[k] || "") + '"></label>'; };
+    return inp("line1", "Street address", "address-line1", 'maxlength="120"') +
+      inp("line2", "Apt, suite, etc. <em>(optional)</em>", "address-line2", 'maxlength="120"') +
+      '<div class="cart-address-row">' + inp("city", "City", "address-level2", 'maxlength="80"') +
+      '<label>State<select ' + attr + '="state" autocomplete="' + group + ' address-level1"><option value="">State</option>' + US_STATES.map(function (s) { return '<option' + ((a.state || "") === s ? " selected" : "") + '>' + s + '</option>'; }).join("") + '</select></label>' +
+      inp("zip", "ZIP", "postal-code", 'inputmode="numeric" maxlength="10"') + '</div>';
+  }
+  function addressProblem(a, attr, word) {
+    var q = function (k) { return attendeesEl.querySelector('[' + attr + '="' + k + '"]'); };
+    if (a.line1.length < 3) return [q("line1"), "Please enter your street address for " + word + "."];
+    if (a.city.length < 2) return [q("city"), "Please enter your city for " + word + "."];
+    if (!a.state) return [q("state"), "Please choose your state for " + word + "."];
+    if (!/^\d{5}(-\d{4})?$/.test(a.zip)) return [q("zip"), "Please enter a 5-digit ZIP code for " + word + "."];
+    return null;
+  }
   function shipFee() { return hasMerch() && deliveryMethod() === "ship" ? SHIP_FEE : 0; }
   function hasClass() { return cart.some(function (l) { return CATALOG[l.id].kind === "class"; }); }
   // "Add to your order": 1-2 small suggestions under the cart lines (claw clips; a $35 eGift through the holidays).
@@ -292,8 +309,11 @@
       intake: { waiver: IN.waiver.checked, cancelPolicy: IN.cancelPolicy.checked } };
     var dv = attendeesEl.querySelector("[data-delivery]");
     if (dv) {
-      var g = function (k) { var el = dv.querySelector('[data-a="' + k + '"]'); return el ? el.value.trim() : ""; };
-      d.delivery = { method: deliveryMethod(), address: { line1: g("line1"), line2: g("line2"), city: g("city"), state: g("state"), zip: g("zip") } };
+      var addrOf = function (attr) {
+        var g = function (k) { var el = dv.querySelector('[' + attr + '="' + k + '"]'); return el ? el.value.trim() : ""; };
+        return { line1: g("line1"), line2: g("line2"), city: g("city"), state: g("state"), zip: g("zip") };
+      };
+      d.delivery = { method: deliveryMethod(), address: addrOf("data-a"), billingSame: dv.querySelector("[data-billing-same]").checked, billing: addrOf("data-b") };
     } else {
       var prevD = loadDetails().delivery; if (prevD) d.delivery = prevD; // keep the choice when the delivery box isn't on screen
     }
@@ -365,18 +385,14 @@
     });
     var dh = "";
     if (hasMerch()) {
-      var sd = saved.delivery || {}, sa = sd.address || {}, ship = sd.method === "ship";
+      var sd = saved.delivery || {}, sa = sd.address || {}, ship = sd.method === "ship", billSame = sd.billingSame !== false;
       var opt = function (v, label) { return '<label class="cart-pill"><input type="radio" name="ssc-delivery" value="' + v + '"' + ((v === "ship") === ship ? " checked" : "") + '><span>' + label + '</span></label>'; };
       dh = '<fieldset class="cart-delivery" data-delivery="1"><legend>Merch delivery<span>How would you like to get your merch?</span></legend>' +
         '<div class="cart-spot-pick" role="radiogroup" aria-label="Merch delivery">' + opt("pickup", "Pick up at class &middot; Free") + opt("ship", "Ship to me &middot; +$4.99") + '</div>' +
         '<div class="cart-address"' + (ship ? "" : " hidden") + '>' +
-          '<label>Street address<input data-a="line1" maxlength="120" autocomplete="shipping address-line1" value="' + esc(sa.line1 || "") + '"></label>' +
-          '<label>Apt, suite, etc. <em>(optional)</em><input data-a="line2" maxlength="120" autocomplete="shipping address-line2" value="' + esc(sa.line2 || "") + '"></label>' +
-          '<div class="cart-address-row">' +
-            '<label>City<input data-a="city" maxlength="80" autocomplete="shipping address-level2" value="' + esc(sa.city || "") + '"></label>' +
-            '<label>State<select data-a="state" autocomplete="shipping address-level1"><option value="">State</option>' + US_STATES.map(function (s) { return '<option' + ((sa.state || "") === s ? " selected" : "") + '>' + s + '</option>'; }).join("") + '</select></label>' +
-            '<label>ZIP<input data-a="zip" inputmode="numeric" maxlength="10" autocomplete="shipping postal-code" value="' + esc(sa.zip || "") + '"></label>' +
-          '</div>' +
+          '<h4 class="cart-address-title">Shipping address</h4>' + addressFields("data-a", "shipping", sa) +
+          '<label class="cart-same"><input type="checkbox" data-billing-same' + (billSame ? " checked" : "") + '><span>My billing address is the same as my shipping address</span></label>' +
+          '<div class="cart-billing"' + (billSame ? " hidden" : "") + '><h4 class="cart-address-title">Billing address</h4>' + addressFields("data-b", "billing", sd.billing || {}) + '</div>' +
           '<p class="cart-gift-note">We ship within the US. Flat $4.99 per order.</p>' +
         '</div></fieldset>';
     }
@@ -397,6 +413,13 @@
       var dd = readDetails(); saveDetails(dd);
       render();
       if (ship) { var f1 = attendeesEl.querySelector('[data-a="line1"]'); if (f1) f1.focus(); }
+      return;
+    }
+    if (e.target.hasAttribute("data-billing-same")) {
+      var bf = attendeesEl.querySelector(".cart-billing");
+      bf.hidden = e.target.checked;
+      saveDetails(readDetails());
+      if (!e.target.checked) bf.querySelector('[data-b="line1"]').focus();
       return;
     }
     var spot = e.target.closest && e.target.closest("[data-spotbox]");
@@ -442,11 +465,8 @@
     });
     if (bad) return [bad, "Please enter your friend's name."];
     if (d.delivery && d.delivery.method === "ship") {
-      var a = d.delivery.address, q = function (k) { return attendeesEl.querySelector('[data-a="' + k + '"]'); };
-      if (a.line1.length < 3) return [q("line1"), "Please enter your street address for shipping."];
-      if (a.city.length < 2) return [q("city"), "Please enter your city for shipping."];
-      if (!a.state) return [q("state"), "Please choose your state for shipping."];
-      if (!/^\d{5}(-\d{4})?$/.test(a.zip)) return [q("zip"), "Please enter a 5-digit ZIP code for shipping."];
+      var ap = addressProblem(d.delivery.address, "data-a", "shipping") || (d.delivery.billingSame ? null : addressProblem(d.delivery.billing, "data-b", "billing"));
+      if (ap) return ap;
     }
     var gp = null, today = window.SEA_SCULPT_TODAY || new Date().toISOString().slice(0, 10);
     attendeesEl.querySelectorAll("fieldset[data-gift]").forEach(function (fs) {

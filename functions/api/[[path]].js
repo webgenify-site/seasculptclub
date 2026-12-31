@@ -1191,13 +1191,19 @@ var require_create_checkout = __commonJS({
       if (hasMerch) {
         const d = body.delivery || {};
         if (d.method === "ship") {
-          const a = d.address || {};
-          const addr = { name: clean(a.name, 100) || purchaser.name, line1: clean(a.line1, 120), line2: clean(a.line2, 120), city: clean(a.city, 80), state: clean(a.state, 2).toUpperCase(), zip: clean(a.zip, 10) };
-          if (addr.line1.length < 3) errors.push("Please enter your street address for shipping.");
-          else if (addr.city.length < 2) errors.push("Please enter your city for shipping.");
-          else if (!US_STATES.includes(addr.state)) errors.push("Please choose your state for shipping.");
-          else if (!/^\d{5}(-\d{4})?$/.test(addr.zip)) errors.push("Please enter a 5-digit ZIP code for shipping.");
+          const readAddr = (a, word) => {
+            const addr = { name: clean(a.name, 100) || purchaser.name, line1: clean(a.line1, 120), line2: clean(a.line2, 120), city: clean(a.city, 80), state: clean(a.state, 2).toUpperCase(), zip: clean(a.zip, 10) };
+            if (addr.line1.length < 3) errors.push(`Please enter your street address for ${word}.`);
+            else if (addr.city.length < 2) errors.push(`Please enter your city for ${word}.`);
+            else if (!US_STATES.includes(addr.state)) errors.push(`Please choose your state for ${word}.`);
+            else if (!/^\d{5}(-\d{4})?$/.test(addr.zip)) errors.push(`Please enter a 5-digit ZIP code for ${word}.`);
+            return addr;
+          };
+          const addr = readAddr(d.address || {}, "shipping");
           intake.delivery = { method: "ship", fee: CATALOG.shipping.amount, address: addr };
+          // Older cached carts don't send billingSame; leave billing unrecorded for those.
+          if (d.billingSame === true) intake.delivery.billingSame = true;
+          else if (d.billingSame === false) { intake.delivery.billingSame = false; intake.delivery.billing = readAddr(d.billing || {}, "billing"); }
           lines.push({ id: "shipping", qty: 1, attendees: [], gifts: [] });
         } else {
           intake.delivery = { method: "pickup" };
@@ -4250,6 +4256,7 @@ var require_inventory = __commonJS({
           const n = Math.max(1, +it.spots || +it.qty || 1);
           orders.push({ at: r.paidAt || r.createdAt, ref: r.ref || "", name: r.purchaser && r.purchaser.name || "", email: r.purchaser && r.purchaser.email || "", phone: r.purchaser && r.purchaser.phone || "",
             key: (PRODUCTS[it.catalogId] && PRODUCTS[it.catalogId].key) || it.catalogId, product: nameOf[it.catalogId] || it.className, qty: n, amount: Math.round((it.unitAmount || 0) * n * (r.memberMerch ? 1 - (r.memberMerch.pct || 0) / 100 : 1)), reward: !!r.memberMerch, delivery: r.channel === "in-person" || dl.method === "in-person" ? "Sold in person" : dl.method === "ship" ? "Ship" + (dl.address ? " to " + [dl.address.city, dl.address.state].filter(Boolean).join(", ") : "") : "Pick up at class",
+            shipTo: dl.method === "ship" && dl.address || null, billingSame: dl.billingSame, billTo: dl.method === "ship" && dl.billing || null,
             cancelled: !!it.cancelled, test: owner });
         }
       }

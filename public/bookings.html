@@ -355,12 +355,20 @@
     }).join("");
   }
   // Checkout answers: how they heard about us, injuries/modifications, photo consent, waiver.
+  function addrLines(a) { return [a.name, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(", ") + (a.zip ? " " + a.zip : "")].filter(Boolean); }
+  function billingNote(same, a) {
+    return a ? '<div class="notes">Billing: ' + esc(addrLines(a).join(", ")) + '</div>' : same === true ? '<div class="notes">Billing: same as shipping</div>' : "";
+  }
+  function shipCell(o) {
+    if (!o.shipTo) return esc(o.delivery);
+    return '<div class="ship-flag">&#128230; <strong>Ship to:</strong><br>' + addrLines(o.shipTo).map(esc).join("<br>") + '</div>' + billingNote(o.billingSame, o.billTo);
+  }
   function intakeCell(q) {
     if (!q) return "";
     var bits = [];
     if (q.delivery && q.delivery.method === "ship") {
       var ad = q.delivery.address || {};
-      bits.push('<div class="ship-flag">&#128230; <strong>Ship to:</strong> ' + esc([ad.name, ad.line1, ad.line2, [ad.city, ad.state].filter(Boolean).join(", ") + (ad.zip ? " " + ad.zip : "")].filter(Boolean).join(", ")) + '</div>');
+      bits.push('<div class="ship-flag">&#128230; <strong>Ship to:</strong> ' + esc(addrLines(ad).join(", ")) + '</div>' + billingNote(q.delivery.billingSame, q.delivery.billing));
     } else if (q.delivery && q.delivery.method === "pickup") {
       bits.push('<div class="notes">Merch: pick up at class</div>');
     }
@@ -867,8 +875,8 @@
     var lst = '<section class="group"><div class="group-head"><h2>Listings &amp; profit margins</h2></div><div class="scroll"><table><thead><tr><th>Product</th><th>On site</th><th>Price</th><th>Cost / unit</th><th>Profit / unit</th><th>Margin</th><th>Sold</th><th>Revenue</th><th>Profit</th><th>Preordered</th></tr></thead><tbody>' +
       listings.map(function (x) { var l = x.l; return '<tr><td><strong>' + esc(l.product) + '</strong></td><td>' + esc(l.status) + '</td><td>' + $$(l.price) + '</td><td>' + $$(l.cost) + '</td><td>' + $$(l.price - l.cost) + '</td><td>' + Math.round((l.price - l.cost) / l.price * 100) + '%</td><td>' + x.sold + '</td><td>' + $$(x.made) + '</td><td>' + $$(x.profit) + '</td><td>' + x.pre + '</td></tr>'; }).join("") +
       '</tbody></table></div></section>';
-    var who = '<section class="group"><div class="group-head"><h2>Who bought what</h2><span class="count">' + orders.length + ' paid</span></div>' + (orders.length ? '<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Item</th><th>Qty</th><th>Paid</th><th>Delivery</th><th>Date</th></tr></thead><tbody>' +
-      orders.map(function (o) { return '<tr><td><strong>' + esc(o.name || "—") + '</strong>' + (o.ref ? '<br><small class="mono">' + esc(o.ref) + '</small>' : '') + '</td><td><a class="ref" href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a>' + (o.phone ? '<br><small>' + esc(o.phone) + '</small>' : '') + '</td><td>' + esc(o.product) + '</td><td>' + o.qty + '</td><td>' + $$(o.amount) + '</td><td>' + esc(o.delivery) + '</td><td>' + esc(new Date(o.at).toLocaleDateString()) + '</td></tr>'; }).join("") +
+    var who = '<section class="group"><div class="group-head"><h2>Who bought what</h2><span class="count">' + orders.length + ' paid</span></div>' + (orders.length ? '<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Item</th><th>Qty</th><th>Paid</th><th>Delivery / ship to</th><th>Date</th></tr></thead><tbody>' +
+      orders.map(function (o) { return '<tr><td><strong>' + esc(o.name || "—") + '</strong>' + (o.ref ? '<br><small class="mono">' + esc(o.ref) + '</small>' : '') + '</td><td><a class="ref" href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a>' + (o.phone ? '<br><small>' + esc(o.phone) + '</small>' : '') + '</td><td>' + esc(o.product) + '</td><td>' + o.qty + '</td><td>' + $$(o.amount) + '</td><td>' + shipCell(o) + '</td><td>' + esc(new Date(o.at).toLocaleDateString()) + '</td></tr>'; }).join("") +
       '</tbody></table></div>' : '<div class="empty">No paid merch orders on the website yet.</div>') + '</section>';
     var bought = '<section class="group"><div class="group-head"><h2>What we spent</h2></div><div class="scroll"><table><thead><tr><th>Purchase</th><th>Vendor</th><th>Date</th><th>Qty</th><th>Items</th><th>Shipping share</th><th>Total</th><th>Cost / unit</th></tr></thead><tbody>' +
       (M.purchases || []).map(function (p) { return '<tr><td><strong>' + esc(p.what) + '</strong>' + (p.resale ? '' : '<br><small class="notes">Not for resale</small>') + '</td><td>' + esc(p.vendor) + '</td><td>' + esc(p.date) + '</td><td>' + p.qty + '</td><td>' + $$(p.items) + '</td><td>' + $$(p.shipping) + '</td><td>' + $$(p.items + p.shipping) + '</td><td>' + (p.resale ? $$(Math.round((p.items + p.shipping) / p.qty)) : '') + '</td></tr>'; }).join("") +

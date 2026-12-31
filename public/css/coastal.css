@@ -1200,7 +1200,11 @@ html.bf-on .cl-buy-hero{display:none;}
 /* Cart: merch delivery */
 .cart-delivery .cart-spot-pick{flex-wrap:wrap;}
 .cart-address{display:grid;gap:10px;margin-top:12px;}
-.cart-address[hidden]{display:none;}
+.cart-address[hidden],.cart-billing[hidden]{display:none;}
+.cart-billing{display:grid;gap:10px;}
+.cart-address-title{margin:0;font-size:.95rem;}
+.cart-address .cart-same{flex-direction:row;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
+.cart-address .cart-same input{width:20px;height:20px;min-height:0;padding:0;flex:none;}
 .cart-address label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;}
 .cart-address input,.cart-address select{width:100%;min-height:44px;padding:8px 10px;border:1px solid rgba(18,49,79,.25);border-radius:6px;font:inherit;background:#fff;color:#12314F;}
 .cart-address-row{display:grid;grid-template-columns:1.4fr .8fr .9fr;gap:8px;}
