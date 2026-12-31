@@ -350,7 +350,7 @@ var require_catalog = __commonJS({
         dateLabel: "Saturday, February 6, 2027",
         time: "10:00 AM",
         location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
-        amount: 3500,
+        amount: 3900,
         maxQty: 10
       },
       "naples-feb20": {
@@ -361,7 +361,7 @@ var require_catalog = __commonJS({
         dateLabel: "Saturday, February 20, 2027",
         time: "10:00 AM",
         location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
-        amount: 3500,
+        amount: 3900,
         maxQty: 10
       },
       "naples-feb27": {
@@ -372,7 +372,7 @@ var require_catalog = __commonJS({
         dateLabel: "Saturday, February 27, 2027",
         time: "10:00 AM",
         location: "Naples Grande Beach Resort, 475 Seagate Dr, Naples, FL",
-        amount: 3500,
+        amount: 3900,
         maxQty: 10
       },
       "galentines-nj-feb13": {
@@ -394,7 +394,7 @@ var require_catalog = __commonJS({
         dateLabel: "Sunday, February 21, 2027",
         time: "9:00 AM", // moved from 10:00 AM on Dec 29, 2026 (all Wave Resort classes after New Year's start at 9)
         location: "Wave Resort, Long Branch, NJ",
-        amount: 3500,
+        amount: 3900,
         maxQty: 10
       },
       "porta-dec16": {
