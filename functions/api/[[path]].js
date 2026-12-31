@@ -375,6 +375,17 @@ var require_catalog = __commonJS({
         amount: 3500,
         maxQty: 10
       },
+      "galentines-nj-feb13": {
+        kind: "class",
+        // No Stripe price: charged its amount directly at checkout. New Jersey Galentine's (added Dec 30, 2026). Brunch not included.
+        className: "Galentine's Pilates & Brunch",
+        date: "2027-02-13",
+        dateLabel: "Saturday, February 13, 2027",
+        time: "9:00 AM–11:00 AM",
+        location: "Wave Resort, Long Branch, NJ",
+        amount: 4500,
+        maxQty: 10
+      },
       "puppies-feb21": {
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.

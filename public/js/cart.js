@@ -19,6 +19,7 @@
     "naples-feb20": { kind: "class", date: "2027-02-20", name: "Pilates Sculpt at Naples Grande", detail: "Sat, Feb 20 · 10:00 AM · Naples Grande Beach Resort, Naples, FL", amount: 3500 },
     "naples-feb27": { kind: "class", date: "2027-02-27", name: "Pilates Sculpt at Naples Grande", detail: "Sat, Feb 27 · 10:00 AM · Naples Grande Beach Resort, Naples, FL", amount: 3500 },
     "wave-jan23":     { kind: "class", date: "2027-01-23", name: "Wave Sculpt: Ocean View Pilates", detail: "Sat, Jan 23 · 9:00 AM · Wave Resort, Long Branch, NJ", amount: 3500 },
+    "galentines-nj-feb13": { kind: "class", date: "2027-02-13", name: "Galentine's Pilates & Brunch", detail: "Sat, Feb 13 · 9:00–11:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Brunch at an additional cost", amount: 4500 },
     "puppies-feb21":  { kind: "class", date: "2027-02-21", name: "Puppies & Pilates", detail: "Sun, Feb 21 · 9:00 AM · Wave Resort, Long Branch, NJ", amount: 3500 },
     "newyear-jan2":   { kind: "class", date: "2027-01-02", name: "New Year's Pilates Party", detail: "Sat, Jan 2 · 10:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Free goodie bag · Wear black & sparkles", amount: 4500 },
     "porta-dec16":    { kind: "class", date: "2026-12-16", name: "Holiday Spritz & Sculpt at Porta", detail: "Wed, Dec 16 · 6:00 PM · 2-hour event · Porta, Asbury Park, NJ · DJ · Spritz additional cost · Wear light blue", amount: 4500 },
