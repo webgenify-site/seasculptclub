@@ -21,7 +21,7 @@
     "wave-jan23":     { kind: "class", date: "2027-01-23", name: "Wave Sculpt: Ocean View Pilates", detail: "Sat, Jan 23 · 9:00 AM · Wave Resort, Long Branch, NJ · Brunch after at an additional cost", amount: 3500 },
     "galentines-nj-feb13": { kind: "class", date: "2027-02-13", name: "Galentine's Pilates & Brunch", detail: "Sat, Feb 13 · 9:00–11:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Free goodie bag · Wear pink/red · Brunch at an additional cost", amount: 4500 },
     "puppies-feb21":  { kind: "class", date: "2027-02-21", name: "Puppies & Pilates", detail: "Sun, Feb 21 · 9:00 AM · Wave Resort, Long Branch, NJ", amount: 3900 },
-    "newyear-jan2":   { kind: "class", date: "2027-01-02", name: "New Year's Pilates Party", detail: "Sat, Jan 2 · 10:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Free goodie bag · Wear black & sparkles", amount: 4500 },
+    "newyear-jan2":   { kind: "class", soldOut: true, date: "2027-01-02", name: "New Year's Pilates Party", detail: "Sat, Jan 2 · 10:00 AM · 2-hour event · Wave Resort, Long Branch, NJ · Free goodie bag · Wear black & sparkles", amount: 4500 },
     "porta-dec16":    { kind: "class", date: "2026-12-16", name: "Holiday Spritz & Sculpt at Porta", detail: "Wed, Dec 16 · 6:00 PM · 2-hour event · Porta, Asbury Park, NJ · DJ · Spritz additional cost · Wear light blue", amount: 4500 },
     "seaview-nov18":  { kind: "class", date: "2026-11-18", name: "Seaview Sculpt", detail: "Wed, Nov 18 · 10:00 AM · McLoone's Pier House, Long Branch, NJ", amount: 3500 },
     // Not bookable online until a Stripe Price ID is added for it in the server catalog.

@@ -301,6 +301,7 @@ var require_catalog = __commonJS({
         kind: "class",
         // No Stripe price: charged its amount directly at checkout.
         className: "New Year's Pilates Party",
+        soldOut: true, // Sold out (Jan 1, 2027): remove this line to reopen sales
         date: "2027-01-02",
         dateLabel: "Saturday, January 2, 2027",
         time: "10:00 AM–12:00 PM",
