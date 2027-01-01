@@ -853,7 +853,7 @@
     var spentAll = (M.purchases || []).reduce(function (n, p) { return n + p.items + p.shipping; }, 0);
     var made = listings.reduce(function (n, x) { return n + x.made; }, 0);
     var preVal = listings.reduce(function (n, x) { return n + x.pre * x.l.price; }, 0);
-    var st = M.stock, startUnits = function (k) { var t = 0; Object.keys(st[k].sizes).forEach(function (z) { t += st[k].sizes[z].start; }); return t; };
+    var st = M.stock, startUnits = function (k) { var t = 0; Object.keys(st[k].sizes).forEach(function (z) { t += st[k].sizes[z].start - (st[k].sizes[z].kept || 0); }); return t; };
     var allSells = startUnits("mockneck") * 6500 + startUnits("yellow-top") * 10000 + (startUnits("clip-butter") + startUnits("clip-blue")) * 1700;
     var card = function (label, val, sub) { return '<div style="flex:1 1 170px;background:#fff;border:1px solid rgba(18,49,79,.12);border-radius:12px;padding:14px 16px"><div style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)">' + label + '</div><div style="font-size:1.6rem;margin-top:4px">' + val + '</div>' + (sub ? '<div class="notes" style="margin-top:2px">' + sub + '</div>' : '') + '</div>'; };
     var head = '<section class="group"><div class="group-head"><h2>Spent vs. made</h2><span class="count">Updated ' + esc(new Date(M.updatedAt).toLocaleString()) + '</span>' + (M.sheetUrl ? ' <a class="btn" href="' + esc(M.sheetUrl) + '" target="_blank" rel="noopener">Open merch sheet</a>' : '') + '</div>' +
@@ -868,10 +868,10 @@
     var invRows = Object.keys(st).map(function (k) {
       return Object.keys(st[k].sizes).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).map(function (z) {
         var v = st[k].sizes[z], status = (v.oversold || 0) > (v.waiting || 0) ? '<strong style="color:#a33">Oversold by ' + (v.oversold - (v.waiting || 0)) + '</strong>' : v.waiting ? '<strong style="color:#a33">Sold out</strong> &middot; ' + v.waiting + ' waiting for restock' : v.left <= 0 ? '<strong style="color:#a33">Sold out</strong>' : v.left === 1 ? '<span style="color:#B8562E">Last one</span>' : "In stock";
-        return '<tr><td><strong>' + esc(st[k].name) + '</strong></td><td>' + esc(z || "One size") + '</td><td>' + v.start + '</td><td>' + v.sold + '</td><td>' + v.preordered + '</td><td><strong>' + v.left + '</strong></td><td>' + status + '</td></tr>';
+        return '<tr><td><strong>' + esc(st[k].name) + '</strong></td><td>' + esc(z || "One size") + '</td><td>' + v.start + '</td><td>' + (v.kept || 0) + '</td><td>' + v.sold + '</td><td>' + v.preordered + '</td><td><strong>' + v.left + '</strong></td><td>' + status + '</td></tr>';
       }).join("");
     }).join("");
-    var inv = '<section class="group"><div class="group-head"><h2>Inventory</h2><span class="count">Preorders hold stock; the 6 yellow sets count tops and pants separately</span></div><div class="scroll"><table><thead><tr><th>Item</th><th>Size</th><th>Bought</th><th>Sold</th><th>Preordered</th><th>Left</th><th>Status</th></tr></thead><tbody>' + invRows + '</tbody></table></div></section>';
+    var inv = '<section class="group"><div class="group-head"><h2>Inventory</h2><span class="count">Preorders hold stock; the 6 yellow sets count tops and pants separately</span></div><div class="scroll"><table><thead><tr><th>Item</th><th>Size</th><th>Bought</th><th>Kept</th><th>Sold</th><th>Preordered</th><th>Left</th><th>Status</th></tr></thead><tbody>' + invRows + '</tbody></table></div></section>';
     var lst = '<section class="group"><div class="group-head"><h2>Listings &amp; profit margins</h2></div><div class="scroll"><table><thead><tr><th>Product</th><th>On site</th><th>Price</th><th>Cost / unit</th><th>Profit / unit</th><th>Margin</th><th>Sold</th><th>Revenue</th><th>Profit</th><th>Preordered</th></tr></thead><tbody>' +
       listings.map(function (x) { var l = x.l; return '<tr><td><strong>' + esc(l.product) + '</strong></td><td>' + esc(l.status) + '</td><td>' + $$(l.price) + '</td><td>' + $$(l.cost) + '</td><td>' + $$(l.price - l.cost) + '</td><td>' + Math.round((l.price - l.cost) / l.price * 100) + '%</td><td>' + x.sold + '</td><td>' + $$(x.made) + '</td><td>' + $$(x.profit) + '</td><td>' + x.pre + '</td></tr>'; }).join("") +
       '</tbody></table></div></section>';

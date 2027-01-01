@@ -4142,6 +4142,8 @@ var require_inventory = __commonJS({
       "clip-butter": { name: "Butter Yellow Claw Clip", sizes: { "": 10 } },
       "clip-blue": { name: "Beachy Blue Claw Clip", sizes: { "": 10 } }
     };
+    // Kept by Amanda, not for sale (Jan 1, 2027): one small mock neck and one small yellow set (top + bottom).
+    var KEPT = { "mockneck": { S: 1 }, "yellow-top": { S: 1 }, "yellow-bottom": { S: 1 } };
     // What each website product takes from stock.
     var PRODUCTS = {
       "Sea Sculpt Signature Mock Neck": { key: "mockneck", uses: ["mockneck"] },
@@ -4196,8 +4198,9 @@ var require_inventory = __commonJS({
         stock[k] = { name: STOCK[k].name, sizes: {} };
         for (const z of Object.keys(used[k])) {
           const start = STOCK[k].sizes[z] || 0, u = used[k][z];
-          const over = Math.max(0, u.sold + u.preordered - start);
-          stock[k].sizes[z] = { start, sold: u.sold, preordered: u.preordered, left: Math.max(0, start - u.sold - u.preordered), oversold: over, waiting: Math.min(over, u.preordered) };
+          const kept = KEPT[k] && KEPT[k][z] || 0, avail = start - kept;
+          const over = Math.max(0, u.sold + u.preordered - avail);
+          stock[k].sizes[z] = { start, kept, sold: u.sold, preordered: u.preordered, left: Math.max(0, avail - u.sold - u.preordered), oversold: over, waiting: Math.min(over, u.preordered) };
         }
       }
       // What each website product has left, per size (a set has as many as the scarcer of top / bottom).
